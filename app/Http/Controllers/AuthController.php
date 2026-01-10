@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
+    // show welcome
+    public function showWelcome()
+    {
+        return view('welcome');
+    }
+
     // show login form
     public function showLogin()
     {

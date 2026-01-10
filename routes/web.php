@@ -14,9 +14,7 @@ use App\Http\Controllers\HomeController;
 */
 
 // Welcome Page (Root)
-Route::get('/', function () {
-    return view('welcome');
-})->name('welcome');
+Route::get('/', [AuthController::class, 'showWelcome'])->name('welcome');
 
 
 // =========================
