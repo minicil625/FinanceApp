@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web([
             \App\Http\Middleware\LocaleMiddleware::class,
         ]);
+        
+        $middleware->alias([
+            'check.session' => \App\Http\Middleware\CheckSession::class,
+        ]);
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {

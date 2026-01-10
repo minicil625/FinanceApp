@@ -31,14 +31,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // =========================
 // Protected Routes (Using simple session-based middleware)
 // =========================
-Route::group([
-    'middleware' => function ($request, $next) {
-        if (! session()->has('user_id')) {
-            return redirect()->route('login')->with('error', 'Please login first.');
-        }
-        return $next($request);
-    }
-], function () {
+// =========================
+// Protected Routes (Using simple session-based middleware)
+// =========================
+Route::group(['middleware' => 'check.session'], function () {
 
     //Home Routes
     Route::get('/home', [HomeController::class, 'index'])->name('home');
@@ -59,7 +55,6 @@ Route::group([
     Route::post('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
 
     Route::post('/expenses/{expense}/delete', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
-
 });
 
 // =========================
