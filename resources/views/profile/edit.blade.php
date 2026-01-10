@@ -94,7 +94,7 @@
                     </div>
                 </div>
 
-                <form action="{{ route('profile.update') }}" method="POST" class="p-8 space-y-6">
+                <form action="{{ route('profile.update.personal') }}" method="POST" class="p-8 space-y-6">
                     @csrf
 
                     <div class="space-y-2">
@@ -161,10 +161,8 @@
                     </div>
                 </div>
 
-                <form action="{{ route('profile.update') }}" method="POST" class="p-8 space-y-6" id="financial-form">
+                <form action="{{ route('profile.update.financial') }}" method="POST" class="p-8 space-y-6" id="financial-form">
                     @csrf
-                    <input type="hidden" name="name" value="{{ $user->name }}">
-                    <input type="hidden" name="email" value="{{ $user->email }}">
 
                     <div class="space-y-2">
                         <label class="flex items-center space-x-2 text-sm font-semibold text-slate-700">
@@ -244,13 +242,9 @@
                     </div>
                 </div>
 
-                <form action="{{ route('profile.update') }}" method="POST" class="p-8 space-y-6" id="category-form">
+                <form action="{{ route('profile.update.categories') }}" method="POST" class="p-8 space-y-6" id="category-form">
                     @csrf
-                    <input type="hidden" name="name" value="{{ $user->name }}">
-                    <input type="hidden" name="email" value="{{ $user->email }}">
-                    <input type="hidden" name="income" value="{{ $user->income }}">
-                    <input type="hidden" name="savings_percentage" value="{{ $user->savings_percentage }}">
-
+                   
                     <!-- Error Display -->
                     @error('budget_total')
                         <div class="bg-red-50 border border-red-200 rounded-xl p-4">
@@ -348,13 +342,9 @@
                     </div>
                 </div>
 
-                <form action="{{ route('profile.update') }}" method="POST" class="p-8 space-y-6">
+                <form action="{{ route('profile.update.password') }}" method="POST" class="p-8 space-y-6">
                     @csrf
-                    <input type="hidden" name="name" value="{{ $user->name }}">
-                    <input type="hidden" name="email" value="{{ $user->email }}">
-                    <input type="hidden" name="income" value="{{ $user->income }}">
-                    <input type="hidden" name="savings_percentage" value="{{ $user->savings_percentage }}">
-
+                    
                     <div class="space-y-2">
                         <label class="flex items-center space-x-2 text-sm font-semibold text-slate-700">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

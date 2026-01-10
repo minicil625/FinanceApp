@@ -31,9 +31,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // =========================
 // Protected Routes (Using simple session-based middleware)
 // =========================
-// =========================
-// Protected Routes (Using simple session-based middleware)
-// =========================
 Route::group(['middleware' => 'check.session'], function () {
 
     //Home Routes
@@ -41,7 +38,10 @@ Route::group(['middleware' => 'check.session'], function () {
 
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/personal', [ProfileController::class, 'updatePersonal'])->name('profile.update.personal');
+    Route::post('/profile/financial', [ProfileController::class, 'updateFinancial'])->name('profile.update.financial');
+    Route::post('/profile/categories', [ProfileController::class, 'updateCategories'])->name('profile.update.categories');
+    Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update.password');
 
     // Expense Routes
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
