@@ -1,59 +1,222 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Project Setup Guide
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+This guide will walk you through the process of cloning and setting up this Laravel project on your local machine.
 
-## About Laravel
+## Prerequisites
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Before you begin, make sure you have the following installed on your system:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP >= 8.1
+- Composer (PHP dependency manager)
+- Node.js and npm (for frontend assets)
+- MySQL or another database supported by Laravel
+- Git
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Installation Steps
 
-## Learning Laravel
+### 1. Clone the Repository
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Open your terminal and run:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+git clone https://github.com/minicil625/Laravel-Project.git
+cd Laravel-Project
+```
 
-## Laravel Sponsors
+### 2. Install PHP Dependencies
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Install all PHP dependencies using Composer:
 
-### Premium Partners
+```bash
+composer install
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Install Node.js Dependencies
 
-## Contributing
+Install all frontend dependencies using npm:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+npm install
+```
 
-## Code of Conduct
+### 4. Environment Configuration
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+#### Copy the Environment File
 
-## Security Vulnerabilities
+Laravel uses a `.env` file for environment-specific configuration. Copy the example file:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+cp .env.example .env
+```
 
-## License
+#### Generate Application Key
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Generate a unique application key:
+
+```bash
+php artisan key:generate
+```
+
+#### Configure Database
+
+Open the `.env` file in your text editor and update the database configuration:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=your_database_name
+DB_USERNAME=your_database_username
+DB_PASSWORD=your_database_password
+```
+
+Replace `your_database_name`, `your_database_username`, and `your_database_password` with your actual database credentials.
+
+### 5. Configure API Keys
+
+This project requires two additional API keys. Add them to your `.env` file:
+
+```dotenv
+OCRSPACE_API_KEY=your_ocrspace_api_key
+GROQ_API_KEY=your_groq_api_key
+```
+
+#### Getting the OCR.space API Key
+
+OCR.space provides optical character recognition services.
+
+**Option 1: Free API Key (Recommended for Development)**
+1. Visit [OCR.space API](https://ocr.space/ocrapi)
+2. Sign up for a free account
+3. You'll receive an API key via email
+4. Copy the API key and paste it in your `.env` file as `OCRSPACE_API_KEY`
+
+**Option 2: Using OCR.space Desktop Application**
+1. Download the OCR.space desktop application from their [GitHub releases](https://github.com/A9T9/Free-OCR-Software/releases)
+2. Install the application on your system
+3. Add the application to your system PATH (optional, for command-line usage)
+4. If using the desktop version programmatically, configure the path in your application
+
+#### Getting the Groq API Key
+
+Groq provides AI language model APIs for fast inference.
+
+1. Visit [Groq Console](https://console.groq.com)
+2. Sign up for a free account or log in
+3. Navigate to the API Keys section in your dashboard
+4. Click "Create API Key"
+5. Give your key a descriptive name (e.g., "Laravel Project")
+6. Copy the generated API key
+7. Paste it in your `.env` file as `GROQ_API_KEY`
+
+**Important:** Keep your API keys secure and never commit them to version control!
+
+### 6. Run Database Migrations
+
+Create the necessary database tables:
+
+```bash
+php artisan migrate
+```
+
+If you have seeders to populate initial data:
+
+```bash
+php artisan db:seed
+```
+
+Or run both migrations and seeders together:
+
+```bash
+php artisan migrate --seed
+```
+
+### 7. Build Frontend Assets
+
+Compile the frontend assets:
+
+**For development:**
+```bash
+npm run dev
+```
+
+**For production:**
+```bash
+npm run build
+```
+
+### 8. Create Storage Link
+
+Create a symbolic link from `public/storage` to `storage/app/public`:
+
+```bash
+php artisan storage:link
+```
+
+### 9. Set Proper Permissions
+
+Ensure the storage and bootstrap/cache directories are writable:
+
+**On Linux/Mac:**
+```bash
+chmod -R 775 storage bootstrap/cache
+```
+
+**On Windows:** Right-click the folders, go to Properties > Security, and ensure appropriate write permissions.
+
+### 10. Start the Development Server
+
+Start the Laravel development server:
+
+```bash
+php artisan serve
+```
+
+The application will be available at `http://localhost:8000`
+
+**Note:** If you're running `npm run dev` for hot module replacement, you may need to run it in a separate terminal window.
+
+## Common Issues and Troubleshooting
+
+### Issue: "No application encryption key has been specified"
+**Solution:** Run `php artisan key:generate`
+
+### Issue: Database connection errors
+**Solution:** Verify your database credentials in the `.env` file and ensure your database server is running
+
+### Issue: Permission denied errors
+**Solution:** Ensure proper permissions are set on the `storage` and `bootstrap/cache` directories
+
+### Issue: API errors related to OCR or Groq
+**Solution:** Verify that your API keys are correctly set in the `.env` file and that they're valid
+
+## Additional Commands
+
+### Clear application cache:
+```bash
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+```
+
+### Run tests:
+```bash
+php artisan test
+```
+
+## Project Structure
+
+```
+Laravel-Project/
+├── app/              # Application core code
+├── bootstrap/        # Framework bootstrap files
+├── config/           # Configuration files
+├── database/         # Database migrations and seeders
+├── public/           # Public assets and entry point
+├── resources/        # Views, raw assets, and language files
+├── routes/           # Application routes
+├── storage/          # Generated files and logs
+└── tests/            # Automated tests
+```
+
