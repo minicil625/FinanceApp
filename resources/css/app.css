@@ -4,8 +4,233 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../../app/Models/Category.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+:root {
+    color-scheme: light dark;
+    --target-size: 32px;
+
+    /* Semantic surface & WCAG AA+ contrast tokens (light defaults) */
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-muted: #f1f5f9;
+    --sidebar: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent-blue: #2563eb;
+    --accent-purple: #7c3aed;
+    --success-text: #047857;
+    --danger-text: #dc2626;
+    --warning-text: #b45309;
+    --cat-purple: #7e22ce;
+    --cat-green: #15803d;
+    --cat-orange: #c2410c;
+    --cat-pink: #be185d;
+    --cat-cyan: #0e7490;
+}
+
+@supports (color: light-dark(white, black)) {
+    :root {
+        --bg: light-dark(#f8fafc, #0b1120);
+        --surface: light-dark(#ffffff, #111827);
+        --surface-muted: light-dark(#f1f5f9, #1e293b);
+        --sidebar: light-dark(#f8fafc, #0f172a);
+        --border: light-dark(#e2e8f0, #1f2937);
+        --text: light-dark(#0f172a, #f8fafc);
+        --text-muted: light-dark(#475569, #94a3b8);
+        --primary: light-dark(#2563eb, #3b82f6);
+        --primary-hover: light-dark(#1d4ed8, #2563eb);
+        --accent-blue: light-dark(#2563eb, #60a5fa);
+        --accent-purple: light-dark(#7c3aed, #c084fc);
+        --success-text: light-dark(#047857, #34d399);
+        --danger-text: light-dark(#dc2626, #f87171);
+        --warning-text: light-dark(#b45309, #fbbf24);
+        --cat-purple: light-dark(#7e22ce, #c084fc);
+        --cat-green: light-dark(#15803d, #4ade80);
+        --cat-orange: light-dark(#c2410c, #fb923c);
+        --cat-pink: light-dark(#be185d, #f472b6);
+        --cat-cyan: light-dark(#0e7490, #22d3ee);
+    }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+}
+
+@supports not (color: light-dark(white, black)) {
+    @media (prefers-color-scheme: dark) {
+        :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-muted: #1e293b;
+            --sidebar: #0f172a;
+            --border: #1f2937;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent-blue: #60a5fa;
+            --accent-purple: #c084fc;
+            --success-text: #34d399;
+            --danger-text: #f87171;
+            --warning-text: #fbbf24;
+            --cat-purple: #c084fc;
+            --cat-green: #4ade80;
+            --cat-orange: #fb923c;
+            --cat-pink: #f472b6;
+            --cat-cyan: #22d3ee;
+        }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-muted: #1e293b;
+        --sidebar: #0f172a;
+        --border: #1f2937;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --accent-blue: #60a5fa;
+        --accent-purple: #c084fc;
+        --success-text: #34d399;
+        --danger-text: #f87171;
+        --warning-text: #fbbf24;
+        --cat-purple: #c084fc;
+        --cat-green: #4ade80;
+        --cat-orange: #fb923c;
+        --cat-pink: #f472b6;
+        --cat-cyan: #22d3ee;
+    }
+}
+
+@media (pointer: coarse) {
+    :root {
+        --target-size: 44px;
+    }
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+    text-wrap: balance;
+}
+
+p, li {
+    text-wrap: pretty;
+}
+
+:where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"]), nav a) {
+    min-block-size: var(--target-size);
+}
+
+:where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.theme-icon-sun {
+    display: none;
+}
+.theme-icon-moon {
+    display: inline-flex;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-sun {
+    display: inline-flex;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-moon {
+    display: none;
+}
+@media (prefers-color-scheme: dark) {
+    :root:has(> head > meta[name="color-scheme"][content="light dark"]) .theme-icon-sun {
+        display: inline-flex;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light dark"]) .theme-icon-moon {
+        display: none;
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.fade-in {
+    animation: fadeIn 0.28s ease-out;
+}
+
+@keyframes slideOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(100%); }
+}
+.alert-dismissing {
+    animation: slideOut 0.4s ease-out forwards;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.mobile-menu-enter {
+    animation: slideDown 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .fade-in,
+    .alert-dismissing,
+    .mobile-menu-enter {
+        animation: none !important;
+    }
+    * {
+        transition-duration: 0.01ms !important;
+    }
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+dialog::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.app-input {
+    background-color: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.app-input:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 20%, transparent);
+}
+.app-input[aria-invalid="true"] {
+    border-color: var(--danger-text);
 }

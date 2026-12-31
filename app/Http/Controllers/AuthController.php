@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -45,13 +49,13 @@ class AuthController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'income' => $request->income ?? 0, // Default to 0 if not provided
+            'income' => $request->income ?? 0,
         ]);
 
-        // Regenerate session ID to prevent session fixation before authenticating
+        $user->ensureDefaultCategories();
+
+        Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('user_id', $user->id);
-        $request->session()->put('user_name', $user->name);
 
         return redirect()->route('home')->with('success', __('messages.auth_register_success'));
     }
@@ -59,27 +63,22 @@ class AuthController extends Controller
     // handle login
     public function login(Request $request)
     {
-        $v = Validator::make($request->all(), [
+        $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
-        if ($v->fails()) {
-            return back()->withErrors($v)->withInput();
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()
+                ->withErrors(['email' => __('messages.auth_invalid_credentials')])
+                ->onlyInput('email');
         }
 
-        $user = User::where('email', $request->email)->first();
-
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            return back()->withErrors(['email' => __('messages.auth_invalid_credentials')])->withInput();
-        }
-
-        // Regenerate session ID to prevent session fixation
         $request->session()->regenerate();
-        $request->session()->put('user_id', $user->id);
-        $request->session()->put('user_name', $user->name);
+        $user = Auth::user();
+        $user->ensureDefaultCategories();
 
-        return redirect()->route('home')->with('success', __('messages.auth_login_success', ['name' => $user->name]));
+        return redirect()->intended(route('home'))->with('success', __('messages.auth_login_success', ['name' => $user->name]));
     }
 
     // handle logout
@@ -87,6 +86,7 @@ class AuthController extends Controller
     {
         $locale = $request->session()->get('locale');
 
+        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -95,5 +95,58 @@ class AuthController extends Controller
         }
 
         return redirect()->route('welcome')->with('success', __('messages.auth_logout_success'));
+    }
+
+    // show forgot password form
+    public function showForgotPassword()
+    {
+        return view('auth.forgot-password');
+    }
+
+    // send password reset link
+    public function sendResetLink(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+
+        $status = Password::sendResetLink($request->only('email'));
+
+        return $status === Password::RESET_LINK_SENT
+            ? back()->with('success', __($status))
+            : back()->withErrors(['email' => __($status)])->onlyInput('email');
+    }
+
+    // show reset password form
+    public function showResetPassword(Request $request, string $token)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email', ''),
+        ]);
+    }
+
+    // reset password
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => 'required|min:6|confirmed',
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ])->setRememberToken(Str::random(60));
+                $user->save();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('login')->with('success', __($status))
+            : back()->withErrors(['email' => __($status)])->onlyInput('email');
     }
 }

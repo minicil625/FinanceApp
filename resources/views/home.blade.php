@@ -10,13 +10,6 @@
     $ringRadius = 82;
     $ringCircumference = 2 * 3.14159265 * $ringRadius;
     $ringOffset = $ringCircumference * (1 - $spentRatio);
-
-    $catStyles = [
-        'transportation' => ['dot' => 'bg-purple-500', 'bg' => 'bg-purple-500/15', 'text' => 'text-[var(--cat-purple)]', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
-        'food'           => ['dot' => 'bg-green-500',  'bg' => 'bg-green-500/15',  'text' => 'text-[var(--cat-green)]',  'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
-        'home_utilities' => ['dot' => 'bg-orange-500', 'bg' => 'bg-orange-500/15', 'text' => 'text-[var(--cat-orange)]', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-        'entertainment'  => ['dot' => 'bg-pink-500',   'bg' => 'bg-pink-500/15',   'text' => 'text-[var(--cat-pink)]',   'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-    ];
 @endphp
 
 <div class="space-y-4 sm:space-y-6">
@@ -26,7 +19,7 @@
         <div class="flex items-center justify-between gap-4">
             <div>
                 <h1 class="text-xl sm:text-3xl font-bold mb-1">
-                    {{ __('messages.welcome', ['name' => session('user_name')]) }}
+                    {{ __('messages.welcome', ['name' => auth()->user()->name]) }}
                 </h1>
                 <p class="text-sm sm:text-base text-blue-100">{{ __('messages.dashboard_subtitle') }}</p>
             </div>
@@ -113,7 +106,6 @@
 
                 <!-- Financial Metrics -->
                 <div class="flex-1 space-y-3">
-                    <!-- Total Spent -->
                     <div class="bg-blue-500/10 rounded-xl p-4 border border-blue-500/25">
                         <div class="flex items-center justify-between mb-1">
                             <h3 class="text-sm font-semibold text-[var(--accent-blue)]">{{ __('messages.total_spent') }}</h3>
@@ -122,7 +114,6 @@
                         <p class="text-2xl font-bold text-[var(--text)]">Rp {{ number_format($totalSpent, 0, ',', '.') }}</p>
                     </div>
 
-                    <!-- Remaining -->
                     <div class="bg-emerald-500/10 rounded-xl p-4 border border-emerald-500/25">
                         <div class="flex items-center justify-between mb-1">
                             <h3 class="text-sm font-semibold text-[var(--success-text)]">{{ __('messages.remaining') }}</h3>
@@ -135,7 +126,6 @@
                         </p>
                     </div>
 
-                    <!-- Savings -->
                     <div class="bg-purple-500/10 rounded-xl p-4 border border-purple-500/25">
                         <div class="flex items-center justify-between mb-1">
                             <h3 class="text-sm font-semibold text-[var(--accent-purple)]">{{ __('messages.savings') }}</h3>
@@ -146,25 +136,25 @@
                 </div>
             </div>
 
-            <!-- Category Breakdown -->
+            <!-- Dynamic Category Breakdown -->
             <div class="mt-6 pt-6 border-t border-[var(--border)]">
                 <h3 class="font-semibold text-[var(--text)] text-base sm:text-lg mb-4">{{ __('messages.category_breakdown') }}</h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @foreach(['transportation', 'food', 'home_utilities', 'entertainment'] as $cat)
+                    @foreach($categorySpending as $catData)
                         @php
-                            $catData = $categorySpending[$cat];
-                            $percentage = $catData['budget'] > 0 ? ($catData['spent'] / $catData['budget']) * 100 : 0;
-                            $isOverBudget = $catData['spent'] > $catData['budget'];
-                            $style = $catStyles[$cat];
+                            $cat = $catData['category'];
+                            $percentage = $catData['percentage'];
+                            $isOverBudget = $catData['spent'] > $catData['budget'] && $catData['budget'] > 0;
+                            $style = $cat->style();
                         @endphp
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between text-xs sm:text-sm">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full {{ $style['dot'] }}"></span>
-                                    <span class="font-medium text-[var(--text)]">{{ __('messages.category_' . $cat) }}</span>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-3 h-3 rounded-full shrink-0 {{ $style['dot'] }}"></span>
+                                    <span class="font-medium text-[var(--text)] truncate">{{ $cat->displayName() }}</span>
                                 </div>
-                                <span class="font-semibold {{ $isOverBudget ? 'text-[var(--danger-text)]' : 'text-[var(--text-muted)]' }}">
+                                <span class="font-semibold shrink-0 {{ $isOverBudget ? 'text-[var(--danger-text)]' : 'text-[var(--text-muted)]' }}">
                                     {{ number_format($percentage, 0) }}%
                                 </span>
                             </div>
@@ -185,7 +175,6 @@
         <!-- Quick Actions (Desktop) & Recent Expenses Card -->
         <div class="lg:col-span-1 bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-6 flex flex-col justify-between">
             <div>
-                <!-- Hidden on mobile (< md) where the fixed bottom quick-nav already provides instant access -->
                 <div class="hidden md:block mb-6 pb-5 border-b border-[var(--border)]">
                     <h2 class="text-base sm:text-lg font-bold text-[var(--text)] mb-3">{{ __('messages.quick_actions') }}</h2>
 
@@ -253,7 +242,10 @@
                     @else
                         <div class="space-y-1.5">
                             @foreach($recentExpenses as $expense)
-                                @php $expStyle = $catStyles[$expense->category] ?? $catStyles['entertainment']; @endphp
+                                @php
+                                    $expCat = $expense->categoryModel ?? $categories->firstWhere('slug', $expense->category) ?? $categories->first();
+                                    $expStyle = $expCat ? $expCat->style() : \App\Models\Category::COLOR_STYLES['blue'] + ['icon' => \App\Models\Category::ICON_PATHS['tag']];
+                                @endphp
                                 <a href="{{ route('expenses.edit', $expense->id) }}"
                                    class="flex items-center gap-3 p-2 hover:bg-[var(--surface-muted)] rounded-xl transition-colors">
                                     <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 {{ $expStyle['bg'] }}">
@@ -279,17 +271,15 @@
         </div>
     </div>
 
-    <!-- Spending Trend Chart (Keyboard-accessible month pills + >=12px SVG labels) -->
+    <!-- Spending Trend Chart (Dynamic Categories + Keyboard-Accessible Month Pills) -->
     <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-7">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-lg sm:text-xl font-bold text-[var(--text)]">{{ __('messages.spending_trend') }}</h2>
             <span id="chart-selected-label" class="text-xs font-semibold text-[var(--accent-blue)]"></span>
         </div>
 
-        <!-- Keyboard & Touch Month Selector Pills -->
         <div id="chart-month-buttons" class="flex gap-1.5 overflow-x-auto pb-2 mb-3" role="group" aria-label="{{ __('messages.month') }}"></div>
 
-        <!-- Selected Month Category Summary Chips -->
         <div id="chart-summary-chips" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4" aria-live="polite"></div>
 
         <div class="w-full overflow-x-auto" role="region" aria-label="{{ __('messages.spending_trend') }}" tabindex="0">
@@ -297,10 +287,10 @@
         </div>
 
         <div class="flex flex-wrap justify-center gap-4 mt-4 text-xs">
-            @foreach(['transportation', 'food', 'home_utilities', 'entertainment'] as $cat)
+            @foreach($chartData['series'] as $s)
                 <div class="flex items-center gap-1.5">
-                    <span class="w-3 h-3 rounded-full {{ $catStyles[$cat]['dot'] }}"></span>
-                    <span class="text-[var(--text-muted)]">{{ __('messages.category_' . $cat) }}</span>
+                    <span class="w-3 h-3 rounded-full {{ $s['dot'] }}"></span>
+                    <span class="text-[var(--text-muted)]">{{ $s['label'] }}</span>
                 </div>
             @endforeach
         </div>
@@ -311,18 +301,16 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const chartData = @json($chartData);
-    const categoryMeta = [
-        { key: 'transportation', label: @json(__('messages.category_transportation')), stroke: '#a855f7', dot: 'bg-purple-500' },
-        { key: 'food',           label: @json(__('messages.category_food')),           stroke: '#22c55e', dot: 'bg-green-500'  },
-        { key: 'home_utilities', label: @json(__('messages.category_home_utilities')), stroke: '#f97316', dot: 'bg-orange-500' },
-        { key: 'entertainment',  label: @json(__('messages.category_entertainment')),  stroke: '#ec4899', dot: 'bg-pink-500'   }
-    ];
-
     const labels = chartData.labels || [];
+    const series = chartData.series || [];
     let selectedIdx = Math.max(0, labels.length - 1);
 
     function formatRp(value) {
         return 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
     function renderTrendChart() {
@@ -332,10 +320,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const labelEl = document.getElementById('chart-selected-label');
         if (!svg || !labels.length) return;
 
-        // Render keyboard-accessible month selector buttons
         pillsEl.innerHTML = labels.map((lbl, i) => {
             const active = i === selectedIdx;
-            return `<button type="button" data-month-btn="${i}" aria-pressed="${active ? 'true' : 'false'}" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'bg-blue-600 text-white' : 'bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]'}">${lbl}</button>`;
+            return `<button type="button" data-month-btn="${i}" aria-pressed="${active ? 'true' : 'false'}" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'bg-blue-600 text-white' : 'bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]'}">${escapeHtml(lbl)}</button>`;
         }).join('');
 
         pillsEl.querySelectorAll('[data-month-btn]').forEach(btn => {
@@ -345,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 
-        const allValues = categoryMeta.flatMap(c => (chartData[c.key] || []).map(Number));
+        const allValues = series.flatMap(s => (s.data || []).map(Number));
         const maxVal = Math.max(...allValues, 100000);
         let yMax;
         if (maxVal <= 100000) {
@@ -377,15 +364,14 @@ document.addEventListener('DOMContentLoaded', function() {
         const sx = xFor(selectedIdx);
         html += `<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${H - padB}" stroke="var(--accent-blue)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65" />`;
 
-        categoryMeta.forEach(cat => {
-            const series = (chartData[cat.key] || []).map(Number);
-            const pts = series.map((v, i) => [xFor(i), yFor(v)]);
+        series.forEach(s => {
+            const pts = (s.data || []).map((v, i) => [xFor(i), yFor(Number(v))]);
             if (!pts.length) return;
             const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-            html += `<path d="${path}" fill="none" stroke="${cat.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+            html += `<path d="${path}" fill="none" stroke="${s.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
             pts.forEach((p, i) => {
                 const r = i === selectedIdx ? 6 : 4;
-                html += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${cat.stroke}" stroke="var(--surface)" stroke-width="2" />`;
+                html += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${s.stroke}" stroke="var(--surface)" stroke-width="2" />`;
             });
         });
 
@@ -393,7 +379,7 @@ document.addEventListener('DOMContentLoaded', function() {
         labels.forEach((lbl, i) => {
             const x = xFor(i);
             const active = i === selectedIdx;
-            html += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="12" font-weight="${active ? '700' : '500'}" fill="${active ? 'var(--text)' : 'var(--text-muted)'}">${lbl}</text>`;
+            html += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="12" font-weight="${active ? '700' : '500'}" fill="${active ? 'var(--text)' : 'var(--text-muted)'}">${escapeHtml(lbl)}</text>`;
             html += `<rect x="${x - colW / 2}" y="${padT}" width="${colW}" height="${plotH + padB}" fill="transparent" class="cursor-pointer" data-month-idx="${i}" />`;
         });
 
@@ -406,13 +392,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         labelEl.textContent = labels[selectedIdx] || '';
-        chipsEl.innerHTML = categoryMeta.map(cat => {
-            const val = (chartData[cat.key] || [])[selectedIdx] || 0;
+        chipsEl.innerHTML = series.map(s => {
+            const val = (s.data || [])[selectedIdx] || 0;
             return `
                 <div class="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
                     <div class="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                        <span class="w-2.5 h-2.5 rounded-full ${cat.dot} shrink-0"></span>
-                        <span class="truncate">${cat.label}</span>
+                        <span class="w-2.5 h-2.5 rounded-full ${s.dot} shrink-0"></span>
+                        <span class="truncate">${escapeHtml(s.label)}</span>
                     </div>
                     <div class="text-xs sm:text-sm font-bold text-[var(--text)] mt-0.5">${formatRp(val)}</div>
                 </div>

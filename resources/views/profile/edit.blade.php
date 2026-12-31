@@ -3,43 +3,6 @@
 
 @section('content')
 
-@php
-    $categories = [
-        [
-            'name' => 'transportation',
-            'default' => 20,
-            'bg' => 'bg-purple-500/15',
-            'text' => 'text-[var(--cat-purple)]',
-            'accent' => 'accent-purple-600',
-            'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4',
-        ],
-        [
-            'name' => 'food',
-            'default' => 35,
-            'bg' => 'bg-green-500/15',
-            'text' => 'text-[var(--cat-green)]',
-            'accent' => 'accent-green-600',
-            'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
-        ],
-        [
-            'name' => 'home_utilities',
-            'default' => 30,
-            'bg' => 'bg-orange-500/15',
-            'text' => 'text-[var(--cat-orange)]',
-            'accent' => 'accent-orange-600',
-            'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
-        ],
-        [
-            'name' => 'entertainment',
-            'default' => 15,
-            'bg' => 'bg-pink-500/15',
-            'text' => 'text-[var(--cat-pink)]',
-            'accent' => 'accent-pink-600',
-            'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-        ],
-    ];
-@endphp
-
 <div class="max-w-4xl mx-auto">
 
     <!-- Header -->
@@ -92,22 +55,16 @@
 
                 <!-- Category Split Summary -->
                 <div class="space-y-2 pt-4 border-t border-[var(--border)] text-xs sm:text-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[var(--text-muted)]">{{ __('messages.category_transportation') }}</span>
-                        <span class="font-semibold text-[var(--success-text)]">{{ $user->budget_transportation }}%</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[var(--text-muted)]">{{ __('messages.category_food') }}</span>
-                        <span class="font-semibold text-[var(--success-text)]">{{ $user->budget_food }}%</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[var(--text-muted)]">{{ __('messages.category_home_utilities') }}</span>
-                        <span class="font-semibold text-[var(--success-text)]">{{ $user->budget_home_utilities }}%</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[var(--text-muted)]">{{ __('messages.category_entertainment') }}</span>
-                        <span class="font-semibold text-[var(--success-text)]">{{ $user->budget_entertainment }}%</span>
-                    </div>
+                    @foreach($categories as $cat)
+                        @php $style = $cat->style(); @endphp
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-2 text-[var(--text-muted)] min-w-0">
+                                <span class="w-2 h-2 rounded-full {{ $style['dot'] }} shrink-0" aria-hidden="true"></span>
+                                <span class="truncate">{{ $cat->displayName() }}</span>
+                            </span>
+                            <span class="font-semibold text-[var(--success-text)] shrink-0">{{ $cat->budget_percentage }}%</span>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -318,23 +275,25 @@
                     <div class="space-y-5">
                         @foreach($categories as $cat)
                             @php
-                                $val = old('budget_' . $cat['name'], $user->{'budget_' . $cat['name']} ?? $cat['default']);
+                                $style = $cat->style();
+                                $val = old('budgets.' . $cat->id, $cat->budget_percentage);
                             @endphp
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between gap-2">
-                                    <label for="cat-{{ $cat['name'] }}" class="flex items-center gap-2.5 text-sm font-semibold text-[var(--text)]">
-                                        <span class="w-8 h-8 {{ $cat['bg'] }} rounded-lg flex items-center justify-center shrink-0">
-                                            <svg class="w-4 h-4 {{ $cat['text'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $cat['icon'] }}"></path>
+                                    <label for="cat-{{ $cat->id }}" class="flex items-center gap-2.5 text-sm font-semibold text-[var(--text)] min-w-0">
+                                        <span class="w-8 h-8 {{ $style['bg'] }} rounded-lg flex items-center justify-center shrink-0">
+                                            <svg class="w-4 h-4 {{ $style['text'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $style['icon'] }}"></path>
                                             </svg>
                                         </span>
-                                        <span>{{ __('messages.category_' . $cat['name']) }}</span>
+                                        <span class="truncate">{{ $cat->displayName() }}</span>
                                     </label>
-                                    <div class="flex items-center gap-1.5">
+                                    <div class="flex items-center gap-1.5 shrink-0">
                                         <input
                                             type="number"
-                                            name="budget_{{ $cat['name'] }}"
-                                            id="cat-{{ $cat['name'] }}"
+                                            name="budgets[{{ $cat->id }}]"
+                                            id="cat-{{ $cat->id }}"
+                                            data-cat-input="{{ $cat->id }}"
                                             inputmode="numeric"
                                             value="{{ $val }}"
                                             min="0"
@@ -342,18 +301,32 @@
                                             class="app-input w-16 px-2 py-1 text-center rounded-lg text-sm font-semibold"
                                         >
                                         <span class="text-xs font-medium text-[var(--text-muted)]">%</span>
+                                        @if($categories->count() > 1)
+                                            <button
+                                                type="button"
+                                                data-delete-category-url="{{ route('profile.categories.destroy', $cat->id) }}"
+                                                data-delete-category-name="{{ $cat->displayName() }}"
+                                                aria-label="{{ __('messages.delete') }} {{ $cat->displayName() }}"
+                                                class="ml-1 p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-text)] hover:bg-red-500/10 transition-colors"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                </svg>
+                                            </button>
+                                        @endif
                                     </div>
                                 </div>
                                 <input
                                     type="range"
-                                    id="slider-{{ $cat['name'] }}"
-                                    aria-label="{{ __('messages.category_' . $cat['name']) }}"
+                                    id="slider-{{ $cat->id }}"
+                                    data-cat-slider="{{ $cat->id }}"
+                                    aria-label="{{ $cat->displayName() }}"
                                     min="0"
                                     max="100"
                                     value="{{ $val }}"
-                                    class="w-full h-2 bg-[var(--surface-muted)] rounded-lg cursor-pointer {{ $cat['accent'] }}"
+                                    class="w-full h-2 bg-[var(--surface-muted)] rounded-lg cursor-pointer {{ $style['accent'] }}"
                                 >
-                                <p class="text-xs text-[var(--text-muted)]" id="amount-{{ $cat['name'] }}">
+                                <p class="text-xs text-[var(--text-muted)]" id="amount-{{ $cat->id }}">
                                     Rp {{ number_format($user->getTotalBudget() * ($val / 100), 0, ',', '.') }}
                                 </p>
                             </div>
@@ -366,6 +339,107 @@
                         </button>
                     </div>
                 </form>
+
+                <!-- Add Custom Category Section -->
+                <div class="border-t border-[var(--border)] p-5 sm:p-6 bg-[var(--surface-muted)]/40">
+                    <h3 class="text-sm font-semibold text-[var(--text)] mb-3">{{ __('messages.add_category') }}</h3>
+                    <form action="{{ route('profile.categories.store') }}" method="POST" class="space-y-4">
+                        @csrf
+
+                        <div class="space-y-1.5">
+                            <label for="new-category-name" class="block text-xs font-semibold text-[var(--text-muted)]">
+                                {{ __('messages.category_name') }}
+                            </label>
+                            <input
+                                id="new-category-name"
+                                type="text"
+                                name="category_name"
+                                value="{{ old('category_name') }}"
+                                required
+                                maxlength="60"
+                                placeholder="{{ __('messages.category_name_placeholder') }}"
+                                @error('category_name') aria-invalid="true" aria-describedby="err-category-name" @enderror
+                                class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm"
+                            >
+                            @error('category_name')
+                                <p id="err-category-name" class="text-[var(--danger-text)] text-xs">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <!-- Color Picker -->
+                            <fieldset class="space-y-1.5">
+                                <legend class="block text-xs font-semibold text-[var(--text-muted)]">
+                                    {{ __('messages.category_color') }}
+                                </legend>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach(\App\Models\Category::COLOR_STYLES as $colorKey => $colorMeta)
+                                        <label class="cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="category_color"
+                                                value="{{ $colorKey }}"
+                                                class="sr-only peer"
+                                                {{ old('category_color', 'blue') === $colorKey ? 'checked' : '' }}
+                                            >
+                                            <span
+                                                class="w-7 h-7 rounded-full {{ $colorMeta['dot'] }} flex items-center justify-center ring-2 ring-transparent peer-checked:ring-[var(--text)] peer-checked:ring-offset-2 peer-checked:ring-offset-[var(--surface)] transition-all"
+                                                title="{{ ucfirst($colorKey) }}"
+                                            >
+                                                <span class="sr-only">{{ ucfirst($colorKey) }}</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('category_color')
+                                    <p class="text-[var(--danger-text)] text-xs">{{ $message }}</p>
+                                @enderror
+                            </fieldset>
+
+                            <!-- Icon Picker -->
+                            <fieldset class="space-y-1.5">
+                                <legend class="block text-xs font-semibold text-[var(--text-muted)]">
+                                    {{ __('messages.category_icon') }}
+                                </legend>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach(\App\Models\Category::ICON_PATHS as $iconKey => $iconPath)
+                                        <label class="cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="category_icon"
+                                                value="{{ $iconKey }}"
+                                                class="sr-only peer"
+                                                {{ old('category_icon', 'tag') === $iconKey ? 'checked' : '' }}
+                                            >
+                                            <span
+                                                class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] peer-checked:border-blue-500 peer-checked:bg-blue-500/15 peer-checked:text-[var(--accent-blue)] flex items-center justify-center transition-colors"
+                                                title="{{ ucfirst($iconKey) }}"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $iconPath }}"></path>
+                                                </svg>
+                                                <span class="sr-only">{{ ucfirst($iconKey) }}</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('category_icon')
+                                    <p class="text-[var(--danger-text)] text-xs">{{ $message }}</p>
+                                @enderror
+                            </fieldset>
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-orange-500/60 text-sm font-semibold text-[var(--text)] hover:text-orange-500 transition-colors inline-flex items-center justify-center gap-2"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>{{ __('messages.add_category') }}</span>
+                        </button>
+                    </form>
+                </div>
             </div>
 
             <!-- Change Password Card -->
@@ -451,26 +525,52 @@
 
 </div>
 
+<!-- Native Delete Category Dialog -->
+<dialog id="delete-category-dialog" closedby="any" aria-labelledby="delete-category-title" class="p-0 bg-transparent max-w-sm w-[calc(100%-2rem)] m-auto">
+    <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-2xl">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-[var(--danger-text)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h3 id="delete-category-title" class="text-base font-bold text-[var(--text)]">{{ __('messages.delete') }}</h3>
+                <p id="delete-category-subtitle" class="text-sm text-[var(--text-muted)] mt-1">{{ __('messages.confirm_delete_category') }}</p>
+            </div>
+        </div>
+        <form id="delete-category-form" method="POST" action="" class="flex items-center justify-end gap-2">
+            @csrf
+            <button type="button" id="cancel-delete-category" class="px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors">
+                {{ __('messages.cancel') }}
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors">
+                {{ __('messages.delete') }}
+            </button>
+        </form>
+    </div>
+</dialog>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const incomeInput = document.getElementById('income-input');
     const savingsInput = document.getElementById('savings-input');
-    const categories = ['transportation', 'food', 'home_utilities', 'entertainment'];
+    const catInputs = Array.from(document.querySelectorAll('[data-cat-input]'));
     const totalErrorText = @json(__('messages.category_total_error'));
+    const confirmDeleteCategoryBase = @json(__('messages.confirm_delete_category'));
     let liveTotalBudget = {{ $user->getTotalBudget() }};
 
-    function updateCategoryAmount(category, percentage) {
+    function updateCategoryAmount(catId, percentage) {
         const amount = liveTotalBudget * ((parseInt(percentage, 10) || 0) / 100);
-        const amountDisplay = document.getElementById('amount-' + category);
+        const amountDisplay = document.getElementById('amount-' + catId);
         if (amountDisplay) {
             amountDisplay.textContent = 'Rp ' + Math.round(amount).toLocaleString('id-ID');
         }
     }
 
     function refreshAllCategoryAmounts() {
-        categories.forEach(function(category) {
-            const input = document.getElementById('cat-' + category);
-            if (input) updateCategoryAmount(category, input.value);
+        catInputs.forEach(function(input) {
+            updateCategoryAmount(input.dataset.catInput, input.value);
         });
     }
 
@@ -494,9 +594,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateTotal() {
         let total = 0;
-        categories.forEach(function(category) {
-            const input = document.getElementById('cat-' + category);
-            if (input) total += parseInt(input.value, 10) || 0;
+        catInputs.forEach(function(input) {
+            total += parseInt(input.value, 10) || 0;
         });
 
         const totalDisplay = document.getElementById('total-percentage');
@@ -516,18 +615,18 @@ document.addEventListener('DOMContentLoaded', function() {
         return total;
     }
 
-    categories.forEach(function(category) {
-        const input = document.getElementById('cat-' + category);
-        const slider = document.getElementById('slider-' + category);
-        if (input && slider) {
+    catInputs.forEach(function(input) {
+        const catId = input.dataset.catInput;
+        const slider = document.getElementById('slider-' + catId);
+        if (slider) {
             input.addEventListener('input', function() {
                 slider.value = this.value;
-                updateCategoryAmount(category, this.value);
+                updateCategoryAmount(catId, this.value);
                 updateTotal();
             });
             slider.addEventListener('input', function() {
                 input.value = this.value;
-                updateCategoryAmount(category, this.value);
+                updateCategoryAmount(catId, this.value);
                 updateTotal();
             });
         }
@@ -543,6 +642,38 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (typeof showInlineToast === 'function') {
                     showInlineToast(totalErrorText, 'error');
                 }
+            }
+        });
+    }
+
+    // Native delete-category modal wiring
+    const deleteDialog = document.getElementById('delete-category-dialog');
+    const deleteForm = document.getElementById('delete-category-form');
+    const deleteTitle = document.getElementById('delete-category-title');
+    const deleteSubtitle = document.getElementById('delete-category-subtitle');
+    const cancelDeleteBtn = document.getElementById('cancel-delete-category');
+
+    if (deleteDialog && deleteForm) {
+        document.querySelectorAll('[data-delete-category-url]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const url = this.dataset.deleteCategoryUrl;
+                const name = this.dataset.deleteCategoryName || '';
+                deleteForm.action = url;
+                if (deleteTitle) deleteTitle.textContent = name;
+                if (deleteSubtitle) deleteSubtitle.textContent = confirmDeleteCategoryBase;
+                deleteDialog.showModal();
+            });
+        });
+
+        if (cancelDeleteBtn) {
+            cancelDeleteBtn.addEventListener('click', function() {
+                deleteDialog.close();
+            });
+        }
+
+        deleteDialog.addEventListener('click', function(e) {
+            if (e.target === deleteDialog) {
+                deleteDialog.close();
             }
         });
     }

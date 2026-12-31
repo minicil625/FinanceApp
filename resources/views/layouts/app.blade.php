@@ -13,236 +13,10 @@
     } catch (e) {}
   </script>
   <title>@yield('title', __('messages.app_name'))</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-    :root {
-      color-scheme: light dark;
-      --target-size: 32px;
-
-      /* Semantic surface & WCAG AA+ contrast tokens (light defaults) */
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-muted: #f1f5f9;
-      --sidebar: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --accent-blue: #2563eb;
-      --accent-purple: #7c3aed;
-      --success-text: #047857;
-      --danger-text: #dc2626;
-      --warning-text: #b45309;
-      --cat-purple: #7e22ce;
-      --cat-green: #15803d;
-      --cat-orange: #c2410c;
-      --cat-pink: #be185d;
-    }
-
-    @supports (color: light-dark(white, black)) {
-      :root {
-        --bg: light-dark(#f8fafc, #0b1120);
-        --surface: light-dark(#ffffff, #111827);
-        --surface-muted: light-dark(#f1f5f9, #1e293b);
-        --sidebar: light-dark(#f8fafc, #0f172a);
-        --border: light-dark(#e2e8f0, #1f2937);
-        --text: light-dark(#0f172a, #f8fafc);
-        --text-muted: light-dark(#475569, #94a3b8);
-        --primary: light-dark(#2563eb, #3b82f6);
-        --primary-hover: light-dark(#1d4ed8, #2563eb);
-        --accent-blue: light-dark(#2563eb, #60a5fa);
-        --accent-purple: light-dark(#7c3aed, #c084fc);
-        --success-text: light-dark(#047857, #34d399);
-        --danger-text: light-dark(#dc2626, #f87171);
-        --warning-text: light-dark(#b45309, #fbbf24);
-        --cat-purple: light-dark(#7e22ce, #c084fc);
-        --cat-green: light-dark(#15803d, #4ade80);
-        --cat-orange: light-dark(#c2410c, #fb923c);
-        --cat-pink: light-dark(#be185d, #f472b6);
-      }
-    }
-
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-      color-scheme: dark;
-    }
-    :root:has(> head > meta[name="color-scheme"][content="light"]) {
-      color-scheme: light;
-    }
-
-    /* Fallback token overrides for browsers without light-dark() */
-    @supports not (color: light-dark(white, black)) {
-      @media (prefers-color-scheme: dark) {
-        :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
-          --bg: #0b1120;
-          --surface: #111827;
-          --surface-muted: #1e293b;
-          --sidebar: #0f172a;
-          --border: #1f2937;
-          --text: #f8fafc;
-          --text-muted: #94a3b8;
-          --primary: #3b82f6;
-          --primary-hover: #2563eb;
-          --accent-blue: #60a5fa;
-          --accent-purple: #c084fc;
-          --success-text: #34d399;
-          --danger-text: #f87171;
-          --warning-text: #fbbf24;
-          --cat-purple: #c084fc;
-          --cat-green: #4ade80;
-          --cat-orange: #fb923c;
-          --cat-pink: #f472b6;
-        }
-      }
-      :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-        --bg: #0b1120;
-        --surface: #111827;
-        --surface-muted: #1e293b;
-        --sidebar: #0f172a;
-        --border: #1f2937;
-        --text: #f8fafc;
-        --text-muted: #94a3b8;
-        --primary: #3b82f6;
-        --primary-hover: #2563eb;
-        --accent-blue: #60a5fa;
-        --accent-purple: #c084fc;
-        --success-text: #34d399;
-        --danger-text: #f87171;
-        --warning-text: #fbbf24;
-        --cat-purple: #c084fc;
-        --cat-green: #4ade80;
-        --cat-orange: #fb923c;
-        --cat-pink: #f472b6;
-      }
-    }
-
-    @media (pointer: coarse) {
-      :root {
-        --target-size: 44px;
-      }
-    }
-
-    html {
-      scroll-behavior: smooth;
-      scroll-padding-top: 5rem;
-      scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-    }
-
-    body {
-      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      overflow-wrap: break-word;
-    }
-
-    h1, h2, h3 {
-      text-wrap: balance;
-    }
-
-    p, li {
-      text-wrap: pretty;
-    }
-
-    :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"]), nav a) {
-      min-block-size: var(--target-size);
-    }
-
-    /* High-contrast keyboard focus outline */
-    :where(a, button, summary, [tabindex]):focus-visible {
-      outline: 2px solid var(--accent-blue);
-      outline-offset: 2px;
-    }
-
-    /* Theme toggle icon branching (no JS needed to stay synced with OS scheme) */
-    .theme-icon-sun {
-      display: none;
-    }
-    .theme-icon-moon {
-      display: inline-flex;
-    }
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-sun {
-      display: inline-flex;
-    }
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-moon {
-      display: none;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:has(> head > meta[name="color-scheme"][content="light dark"]) .theme-icon-sun {
-        display: inline-flex;
-      }
-      :root:has(> head > meta[name="color-scheme"][content="light dark"]) .theme-icon-moon {
-        display: none;
-      }
-    }
-
-    /* Animations */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-in {
-      animation: fadeIn 0.28s ease-out;
-    }
-
-    @keyframes slideOut {
-      from { opacity: 1; transform: translateX(0); }
-      to { opacity: 0; transform: translateX(100%); }
-    }
-    .alert-dismissing {
-      animation: slideOut 0.4s ease-out forwards;
-    }
-
-    @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .mobile-menu-enter {
-      animation: slideDown 0.18s ease-out;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
-      .fade-in,
-      .alert-dismissing,
-      .mobile-menu-enter {
-        animation: none !important;
-      }
-      * {
-        transition-duration: 0.01ms !important;
-      }
-    }
-
-    /* Native modal dialog scroll containment */
-    dialog:modal {
-      overscroll-behavior: contain;
-    }
-    dialog::backdrop {
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(2px);
-      overflow: hidden;
-      overscroll-behavior: contain;
-    }
-
-    /* Form input consistency across themes */
-    .app-input {
-      background-color: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .app-input:focus {
-      outline: none;
-      border-color: var(--accent-blue);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 20%, transparent);
-    }
-    .app-input[aria-invalid="true"] {
-      border-color: var(--danger-text);
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
@@ -253,7 +27,7 @@
 
         <!-- Left: Logo + Desktop App Links -->
         <div class="flex items-center gap-4 lg:gap-6 min-w-0">
-          <a href="{{ session('user_name') ? route('home') : route('welcome') }}" class="group flex items-center gap-2 shrink-0 rounded-lg">
+          <a href="{{ auth()->check() ? route('home') : route('welcome') }}" class="group flex items-center gap-2 shrink-0 rounded-lg">
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
               <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -264,7 +38,7 @@
             </span>
           </a>
 
-          @if(session('user_name'))
+          @auth
             <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
               <a href="{{ route('home') }}"
                  aria-current="{{ request()->routeIs('home') ? 'page' : 'false' }}"
@@ -285,7 +59,7 @@
                 <span>{{ __('messages.add_expense') }}</span>
               </a>
             </nav>
-          @endif
+          @endauth
         </div>
 
         <!-- Right: Theme Toggle, Language Switcher, Auth -->
@@ -321,16 +95,16 @@
             </a>
           </div>
 
-          @if(session('user_name'))
+          @auth
             <!-- Desktop Profile & Logout -->
             <div class="hidden md:flex items-center gap-2">
               <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-2 hover:bg-[var(--surface-muted)] px-3 py-1.5 rounded-lg transition-colors">
                 <div class="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-500 rounded-full flex items-center justify-center shrink-0">
                   <span class="text-white text-sm font-semibold">
-                    {{ strtoupper(substr(session('user_name'), 0, 1)) }}
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                   </span>
                 </div>
-                <span class="text-sm font-medium text-[var(--text)] max-w-[120px] truncate">{{ session('user_name') }}</span>
+                <span class="text-sm font-medium text-[var(--text)] max-w-[120px] truncate">{{ auth()->user()->name }}</span>
               </a>
 
               <form method="POST" action="{{ route('logout') }}">
@@ -349,7 +123,7 @@
                     aria-controls="mobile-menu"
                     class="md:hidden inline-flex items-center justify-center w-9 h-9 hover:bg-[var(--surface-muted)] rounded-xl transition-colors">
               <div class="w-7 h-7 bg-gradient-to-br from-blue-400 to-blue-500 rounded-full flex items-center justify-center">
-                <span class="text-white text-xs font-semibold">{{ strtoupper(substr(session('user_name'), 0, 1)) }}</span>
+                <span class="text-white text-xs font-semibold">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
               </div>
             </button>
           @else
@@ -357,22 +131,22 @@
                class="inline-flex items-center justify-center px-4 sm:px-5 py-2 bg-blue-600 text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors">
               {{ __('messages.login') }}
             </a>
-          @endif
+          @endauth
         </div>
       </div>
 
       <!-- Mobile Account Dropdown -->
-      @if(session('user_name'))
+      @auth
         <div id="mobile-menu" class="hidden md:hidden mt-3 pb-1 border-t border-[var(--border)] pt-3 mobile-menu-enter">
           <div class="space-y-1.5">
             <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 p-2.5 hover:bg-[var(--surface-muted)] rounded-xl transition-colors">
               <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-500 rounded-full flex items-center justify-center shrink-0">
                 <span class="text-white font-semibold">
-                  {{ strtoupper(substr(session('user_name'), 0, 1)) }}
+                  {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                 </span>
               </div>
               <div class="flex-1 min-w-0">
-                <p class="font-medium text-[var(--text)] truncate">{{ session('user_name') }}</p>
+                <p class="font-medium text-[var(--text)] truncate">{{ auth()->user()->name }}</p>
                 <p class="text-xs text-[var(--text-muted)]">{{ __('messages.edit_profile') }}</p>
               </div>
             </a>
@@ -385,7 +159,7 @@
             </form>
           </div>
         </div>
-      @endif
+      @endauth
     </div>
   </header>
 
@@ -426,7 +200,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="py-8 px-4 sm:px-6 bg-[var(--sidebar)] border-t border-[var(--border)] mt-8 {{ session('user_name') ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-8' : 'pb-[max(2rem,env(safe-area-inset-bottom,0px))]' }}">
+  <footer class="py-8 px-4 sm:px-6 bg-[var(--sidebar)] border-t border-[var(--border)] mt-8 {{ auth()->check() ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-8' : 'pb-[max(2rem,env(safe-area-inset-bottom,0px))]' }}">
     <div class="max-w-6xl mx-auto text-center">
       <div class="flex items-center justify-center gap-2 mb-3">
         <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
@@ -442,7 +216,7 @@
   </footer>
 
   <!-- Mobile Quick-Nav Bar (Logged-in pages only, concise 12px labels) -->
-  @if(session('user_name'))
+  @auth
     <nav aria-label="Mobile quick navigation"
          class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--surface)]/95 backdrop-blur-lg border-t border-[var(--border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))]">
       <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
@@ -483,11 +257,10 @@
         </a>
       </div>
     </nav>
-  @endif
+  @endauth
 
   <script>
     document.addEventListener('DOMContentLoaded', function() {
-      // Mobile account menu toggle
       const mobileMenuBtn = document.getElementById('mobile-menu-btn');
       const mobileMenu = document.getElementById('mobile-menu');
 
@@ -498,7 +271,6 @@
         });
       }
 
-      // Two-state color-scheme toggle (System default <-> Opposite override)
       const themeMeta = document.querySelector('meta[name="color-scheme"]');
       const themeBtn = document.getElementById('theme-toggle-btn');
 
@@ -541,7 +313,6 @@
         });
       }
 
-      // Live Rupiah formatting helper for any input with data-rp-target="<hintId>"
       document.querySelectorAll('[data-rp-target]').forEach(function(input) {
         const target = document.getElementById(input.dataset.rpTarget);
         if (!target) return;
@@ -559,7 +330,6 @@
         updateHint();
       });
 
-      // Accessible show/hide password toggles
       document.querySelectorAll('[data-password-toggle]').forEach(function(btn) {
         const input = document.getElementById(btn.dataset.passwordToggle);
         if (!input) return;
@@ -577,7 +347,6 @@
         });
       });
 
-      // Fallback light-dismiss for <dialog closedby="any">
       if (!('closedBy' in HTMLDialogElement.prototype)) {
         const outside = function(e, dialog) {
           const r = dialog.getBoundingClientRect();
@@ -590,7 +359,6 @@
         });
       }
 
-      // Auto-dismiss flash alerts
       ['success-alert', 'error-alert'].forEach(function(id) {
         if (document.getElementById(id)) {
           setTimeout(function() { dismissAlert(id); }, 3500);

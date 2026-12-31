@@ -144,23 +144,26 @@
 
             <!-- Category Field -->
             <div class="space-y-1.5">
-                <label for="category" class="block text-sm font-semibold text-[var(--text)]">
+                <label for="category_id" class="block text-sm font-semibold text-[var(--text)]">
                     {{ __('messages.category') }}
                 </label>
                 <select
-                    name="category"
-                    id="category"
+                    name="category_id"
+                    id="category_id"
                     required
-                    @error('category') aria-invalid="true" aria-describedby="err-category" @enderror
+                    @error('category_id') aria-invalid="true" aria-describedby="err-category" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                     <option value="">{{ __('messages.select_category') }}</option>
-                    <option value="transportation" {{ old('category') === 'transportation' ? 'selected' : '' }}>{{ __('messages.category_transportation') }}</option>
-                    <option value="food" {{ old('category') === 'food' ? 'selected' : '' }}>{{ __('messages.category_food') }}</option>
-                    <option value="home_utilities" {{ old('category') === 'home_utilities' ? 'selected' : '' }}>{{ __('messages.category_home_utilities') }}</option>
-                    <option value="entertainment" {{ old('category') === 'entertainment' ? 'selected' : '' }}>{{ __('messages.category_entertainment') }}</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat->id }}"
+                                data-slug="{{ $cat->slug }}"
+                                {{ (string) old('category_id') === (string) $cat->id ? 'selected' : '' }}>
+                            {{ $cat->displayName() }}
+                        </option>
+                    @endforeach
                 </select>
-                @error('category')
+                @error('category_id')
                     <p id="err-category" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
@@ -303,8 +306,11 @@ async function handleReceiptUpload(input) {
             if (result.data.title) {
                 document.getElementById('title').value = result.data.title;
             }
-            if (result.data.category) {
-                document.getElementById('category').value = result.data.category;
+            if (result.data.category_id) {
+                document.getElementById('category_id').value = String(result.data.category_id);
+            } else if (result.data.category) {
+                const opt = document.querySelector('#category_id option[data-slug="' + result.data.category + '"]');
+                if (opt) document.getElementById('category_id').value = opt.value;
             }
             if (result.data.amount) {
                 const amtInput = document.getElementById('amount');
@@ -360,7 +366,7 @@ function resetUpload() {
     currentFile = null;
     showUploadState();
     document.getElementById('title').value = '';
-    document.getElementById('category').value = '';
+    document.getElementById('category_id').value = '';
     const amtInput = document.getElementById('amount');
     amtInput.value = '';
     amtInput.dispatchEvent(new Event('input'));

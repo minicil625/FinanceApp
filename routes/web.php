@@ -19,27 +19,37 @@ Route::get('/', [AuthController::class, 'showWelcome'])->name('welcome');
 // =========================
 // Authentication Routes
 // =========================
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
 
-Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.post');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.post');
 
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // =========================
-// Protected Routes (Using simple session-based middleware)
+// Protected Routes (Standard Laravel Auth)
 // =========================
-Route::group(['middleware' => 'check.session'], function () {
+Route::middleware('auth')->group(function () {
 
     // Home Routes
     Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-    // Profile Routes
+    // Profile & Custom Category Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/personal', [ProfileController::class, 'updatePersonal'])->name('profile.update.personal');
     Route::post('/profile/financial', [ProfileController::class, 'updateFinancial'])->name('profile.update.financial');
     Route::post('/profile/categories', [ProfileController::class, 'updateCategories'])->name('profile.update.categories');
+    Route::post('/profile/categories/create', [ProfileController::class, 'storeCategory'])->name('profile.categories.store');
+    Route::post('/profile/categories/{category}/delete', [ProfileController::class, 'destroyCategory'])->name('profile.categories.destroy');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update.password');
 
     // Expense Routes
@@ -71,5 +81,5 @@ Route::get('/locale/{lang}', function ($lang) {
 
     session(['locale' => $lang]);
 
-    return redirect()->back();   // return to previous page
+    return redirect()->back();
 });

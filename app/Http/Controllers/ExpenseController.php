@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Category;
 use App\Models\Expense;
-use App\Models\User;
 use App\Services\ReceiptParserService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class ExpenseController extends Controller
 {
-    protected $receiptParser;
+    protected ReceiptParserService $receiptParser;
 
     public function __construct(ReceiptParserService $receiptParser)
     {
@@ -20,73 +22,81 @@ class ExpenseController extends Controller
     // show all expenses with filters
     public function index(Request $request)
     {
-        $user = User::find(session('user_id'));
+        $user = $request->user();
+        $categories = $user->ensureDefaultCategories();
 
-        if (!$user) {
-            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
-        }
-
-        // Get filter parameters or use current month/year
-        $month = $request->input('month', now()->month);
-        $year = $request->input('year', now()->year);
+        $month = (int) $request->input('month', now()->month);
+        $year = (int) $request->input('year', now()->year);
         $category = $request->input('category', 'all');
 
-        // Get expenses with filters
-        $expenses = Expense::where('user_id', $user->id)
+        $expenses = Expense::with('categoryModel')
+            ->where('user_id', $user->id)
             ->forMonth($month, $year)
             ->byCategory($category)
             ->orderBy('expense_date', 'desc')
             ->get();
 
-        // Calculate spending by category for the selected month in a single grouped query
-        $categorySpending = [];
-        $categoryBudgets = $user->getAllCategoryBudgets();
-        $categoryPercentages = $user->getCategoryPercentages();
-
-        $monthlySums = Expense::where('user_id', $user->id)
+        // Single grouped query for the selected month across all user categories
+        $monthlyRows = Expense::where('user_id', $user->id)
             ->forMonth($month, $year)
-            ->selectRaw('category, SUM(amount) as total')
-            ->groupBy('category')
-            ->pluck('total', 'category');
+            ->get(['category_id', 'category', 'amount']);
 
-        foreach (['transportation', 'food', 'home_utilities', 'entertainment'] as $cat) {
-            $spent = (int) ($monthlySums[$cat] ?? 0);
+        $categoriesById = $categories->keyBy('id');
+        $categoriesBySlug = $categories->keyBy('slug');
+        $spentByCategoryId = array_fill_keys($categories->pluck('id')->all(), 0);
 
-            $categorySpending[$cat] = [
+        foreach ($monthlyRows as $row) {
+            $catId = $row->category_id && $categoriesById->has($row->category_id)
+                ? $row->category_id
+                : ($categoriesBySlug->get($row->category)?->id);
+
+            if ($catId && isset($spentByCategoryId[$catId])) {
+                $spentByCategoryId[$catId] += (int) $row->amount;
+            }
+        }
+
+        $totalBudget = $user->getTotalBudget();
+        $categorySpending = [];
+
+        foreach ($categories as $cat) {
+            $spent = $spentByCategoryId[$cat->id] ?? 0;
+            $budget = $totalBudget * ($cat->budget_percentage / 100);
+            $categorySpending[$cat->id] = [
+                'category' => $cat,
                 'spent' => $spent,
-                'budget' => $categoryBudgets[$cat],
-                'remaining' => $categoryBudgets[$cat] - $spent,
-                'percentage' => $categoryBudgets[$cat] > 0 ? ($spent / $categoryBudgets[$cat]) * 100 : 0,
+                'budget' => $budget,
+                'remaining' => $budget - $spent,
+                'percentage' => $budget > 0 ? ($spent / $budget) * 100 : 0,
             ];
         }
 
-        // Total budget and spending
-        $totalBudget = $user->getTotalBudget();
-        $totalSpent = array_sum(array_column($categorySpending, 'spent'));
+        $totalSpent = array_sum($spentByCategoryId);
         $totalRemaining = $totalBudget - $totalSpent;
 
         return view('expenses.index', compact(
             'expenses',
             'user',
+            'categories',
             'categorySpending',
             'totalBudget',
             'totalSpent',
             'totalRemaining',
             'month',
             'year',
-            'category',
-            'categoryPercentages'
+            'category'
         ));
     }
 
     // show form
-    public function create()
+    public function create(Request $request)
     {
-        return view('expenses.create');
+        $categories = $request->user()->ensureDefaultCategories();
+
+        return view('expenses.create', compact('categories'));
     }
 
     /**
-     * Parse receipt and return extracted data
+     * Parse receipt and return extracted data matched to the user's categories.
      */
     public function parseReceipt(Request $request)
     {
@@ -95,34 +105,39 @@ class ExpenseController extends Controller
         ]);
 
         try {
-            // Clean up any previous unused temp receipt stored in this session
             $previousTemp = $request->session()->get('pending_receipt_path');
             if ($this->isValidTempReceiptPath($previousTemp)) {
                 Storage::disk('local')->delete($previousTemp);
             }
 
-            // Store the file temporarily on the private local disk
             $file = $request->file('receipt');
             $path = $file->store('temp_receipts', 'local');
             $fullPath = Storage::disk('local')->path($path);
 
-            // Bind temp receipt path to the current user session to prevent traversal/hijacking
             $request->session()->put('pending_receipt_path', $path);
 
-            // Parse the receipt
-            $result = $this->receiptParser->parseReceipt($fullPath);
+            $userCategories = $request->user()->ensureDefaultCategories();
+            $categoryInputs = $userCategories->map(fn (Category $cat) => [
+                'id' => $cat->id,
+                'slug' => $cat->slug,
+                'name' => $cat->name,
+            ])->values()->all();
+
+            $result = $this->receiptParser->parseReceipt($fullPath, $categoryInputs);
+            $matchedCategory = $userCategories->firstWhere('slug', $result['category'] ?? '')
+                ?? $userCategories->first();
 
             return response()->json([
                 'success' => $result['success'],
                 'data' => [
                     'title' => $result['title'] ?? '',
-                    'category' => $result['category'] ?? '',
+                    'category' => $matchedCategory?->slug ?? ($result['category'] ?? ''),
+                    'category_id' => $matchedCategory?->id,
                     'amount' => $result['amount'] ?? 0,
                 ],
                 'temp_path' => $path,
                 'message' => $result['error'] ?? 'Receipt parsed successfully!',
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -134,19 +149,36 @@ class ExpenseController extends Controller
     // save new expense
     public function store(Request $request)
     {
+        $user = $request->user();
+        $user->ensureDefaultCategories();
+
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'details' => 'nullable|string',
-            'category' => 'required|in:transportation,food,home_utilities,entertainment',
+            'category_id' => [
+                'required_without:category',
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where('user_id', $user->id),
+            ],
+            'category' => [
+                'required_without:category_id',
+                'nullable',
+                'string',
+                Rule::exists('categories', 'slug')->where('user_id', $user->id),
+            ],
             'amount' => 'required|integer|min:0',
             'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
             'temp_receipt_path' => 'nullable|string',
             'expense_date' => 'required|date',
         ]);
 
+        $resolvedCategory = $this->resolveUserCategory($user->id, $data['category_id'] ?? null, $data['category'] ?? null);
+        $data['category_id'] = $resolvedCategory->id;
+        $data['category'] = $resolvedCategory->slug;
+
         $sessionTempPath = $request->session()->pull('pending_receipt_path');
 
-        // Handle receipt file
         if ($request->hasFile('receipt')) {
             $data['receipt'] = $request->file('receipt')->store('receipts', 'local');
 
@@ -156,7 +188,6 @@ class ExpenseController extends Controller
         } elseif ($request->filled('temp_receipt_path')) {
             $requestedTempPath = $request->input('temp_receipt_path');
 
-            // Only allow moving the exact temp file created by this session inside temp_receipts/
             if (
                 is_string($sessionTempPath)
                 && hash_equals($sessionTempPath, $requestedTempPath)
@@ -169,10 +200,8 @@ class ExpenseController extends Controller
             }
         }
 
-        // Remove temp_receipt_path from data
         unset($data['temp_receipt_path']);
-
-        $data['user_id'] = session('user_id');
+        $data['user_id'] = $user->id;
 
         Expense::create($data);
 
@@ -182,9 +211,7 @@ class ExpenseController extends Controller
     // serve private receipt file only to its owner
     public function showReceipt(Expense $expense)
     {
-        if ($expense->user_id != session('user_id')) {
-            abort(403);
-        }
+        Gate::authorize('view', $expense);
 
         if (!$expense->receipt) {
             abort(404);
@@ -194,7 +221,6 @@ class ExpenseController extends Controller
             return Storage::disk('local')->response($expense->receipt);
         }
 
-        // Backward compatibility for legacy receipts stored on the public disk
         if (Storage::disk('public')->exists($expense->receipt)) {
             return Storage::disk('public')->response($expense->receipt);
         }
@@ -203,32 +229,47 @@ class ExpenseController extends Controller
     }
 
     // edit form
-    public function edit(Expense $expense)
+    public function edit(Request $request, Expense $expense)
     {
-        if ($expense->user_id != session('user_id')) {
-            abort(403);
-        }
+        Gate::authorize('update', $expense);
+        $categories = $request->user()->ensureDefaultCategories();
 
-        return view('expenses.edit', compact('expense'));
+        return view('expenses.edit', compact('expense', 'categories'));
     }
 
     // update record
     public function update(Request $request, Expense $expense)
     {
-        if ($expense->user_id != session('user_id')) {
-            abort(403);
-        }
+        Gate::authorize('update', $expense);
+
+        $user = $request->user();
+        $user->ensureDefaultCategories();
 
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'details' => 'nullable|string',
-            'category' => 'required|in:transportation,food,home_utilities,entertainment',
+            'category_id' => [
+                'required_without:category',
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where('user_id', $user->id),
+            ],
+            'category' => [
+                'required_without:category_id',
+                'nullable',
+                'string',
+                Rule::exists('categories', 'slug')->where('user_id', $user->id),
+            ],
             'amount' => 'required|integer|min:0',
             'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
             'temp_receipt_path' => 'nullable|string',
             'remove_receipt' => 'nullable|boolean',
             'expense_date' => 'required|date',
         ]);
+
+        $resolvedCategory = $this->resolveUserCategory($user->id, $data['category_id'] ?? null, $data['category'] ?? null);
+        $data['category_id'] = $resolvedCategory->id;
+        $data['category'] = $resolvedCategory->slug;
 
         $sessionTempPath = $request->session()->pull('pending_receipt_path');
 
@@ -270,9 +311,7 @@ class ExpenseController extends Controller
     // delete
     public function destroy(Expense $expense)
     {
-        if ($expense->user_id != session('user_id')) {
-            abort(403);
-        }
+        Gate::authorize('delete', $expense);
 
         $receipt = $expense->receipt;
         $expense->delete();
@@ -281,9 +320,15 @@ class ExpenseController extends Controller
         return redirect()->route('expenses.index')->with('success', __('messages.expense_deleted_success'));
     }
 
-    /**
-     * Validate that a temp receipt path stays strictly inside temp_receipts/ with no traversal.
-     */
+    protected function resolveUserCategory(int $userId, mixed $categoryId, ?string $categorySlug): Category
+    {
+        if ($categoryId) {
+            return Category::where('user_id', $userId)->findOrFail($categoryId);
+        }
+
+        return Category::where('user_id', $userId)->where('slug', $categorySlug)->firstOrFail();
+    }
+
     protected function isValidTempReceiptPath(?string $path): bool
     {
         if (!$path || !str_starts_with($path, 'temp_receipts/')) {
@@ -299,9 +344,6 @@ class ExpenseController extends Controller
             && !str_contains($filename, '\\');
     }
 
-    /**
-     * Remove a stored receipt file from private storage (and legacy public storage if present).
-     */
     protected function deleteReceiptFile(?string $path): void
     {
         if (!$path) {

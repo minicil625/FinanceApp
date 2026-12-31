@@ -8,242 +8,290 @@ use Illuminate\Support\Facades\Log;
 class ReceiptParserService
 {
     /**
-     * Parse receipt image and extract expense information
-     * Uses multiple free AI APIs with automatic fallback
+     * Default categories used when no user-specific categories are supplied.
      */
-    public function parseReceipt($imagePath)
+    protected const DEFAULT_CATEGORIES = [
+        ['slug' => 'transportation', 'name' => 'Transportation'],
+        ['slug' => 'food',           'name' => 'Food & Dining'],
+        ['slug' => 'home_utilities', 'name' => 'Home & Utilities'],
+        ['slug' => 'entertainment',  'name' => 'Entertainment'],
+    ];
+
+    /**
+     * Parse receipt image or PDF and extract expense information.
+     * Supports dynamic user categories, active configurable vision/text models, PDF text extraction, and word-boundary fallback.
+     *
+     * @param  string  $filePath
+     * @param  array<int, array{slug: string, name: string}>  $userCategories
+     */
+    public function parseReceipt(string $filePath, array $userCategories = []): array
     {
+        $categories = $this->normalizeCategories($userCategories);
+
         try {
-            // Method 1: Groq API (FREE - Claude/Llama models with vision)
+            // Handle PDFs explicitly via text extraction instead of sending raw PDFs to vision APIs or Tesseract
+            if ($this->isPdfFile($filePath)) {
+                return $this->parsePdfReceipt($filePath, $categories);
+            }
+
+            // Method 1: Groq Vision API (configurable active model)
             if (config('services.groq.api_key')) {
-                $result = $this->parseWithGroq($imagePath);
+                $result = $this->parseWithGroq($filePath, $categories);
                 if ($result['success']) {
                     return $result;
                 }
             }
 
-            // Method 2: Together AI (FREE tier - multiple vision models)
+            // Method 2: Together AI Vision API (configurable active model)
             if (config('services.together.api_key')) {
-                $result = $this->parseWithTogether($imagePath);
+                $result = $this->parseWithTogether($filePath, $categories);
                 if ($result['success']) {
                     return $result;
                 }
             }
 
-            // Method 3: Tesseract OCR + Free LLM for understanding
-            $result = $this->parseWithTesseractAndLLM($imagePath);
+            // Method 3: Tesseract OCR + LLM text analysis
+            $result = $this->parseWithTesseractAndLLM($filePath, $categories);
             if ($result['success']) {
                 return $result;
             }
 
-            // Fallback: Pure Tesseract with pattern matching
-            return $this->parseWithTesseract($imagePath);
-
+            // Method 4: Pure Tesseract with word-boundary pattern matching
+            return $this->parseWithTesseract($filePath, $categories);
         } catch (\Exception $e) {
             Log::error('Receipt parsing exception', [
                 'error' => $e->getMessage(),
-                'file' => $imagePath
+                'file' => $filePath,
             ]);
+
             return $this->getDefaultResponse();
         }
     }
 
+    protected function normalizeCategories(array $userCategories): array
+    {
+        $clean = [];
+        foreach ($userCategories as $cat) {
+            if (!empty($cat['slug']) && !empty($cat['name'])) {
+                $clean[] = [
+                    'slug' => (string) $cat['slug'],
+                    'name' => (string) $cat['name'],
+                ];
+            }
+        }
+
+        return !empty($clean) ? $clean : self::DEFAULT_CATEGORIES;
+    }
+
+    protected function isPdfFile(string $filePath): bool
+    {
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        if ($ext === 'pdf') {
+            return true;
+        }
+
+        if (is_file($filePath)) {
+            $mime = @mime_content_type($filePath);
+            if ($mime === 'application/pdf') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
-     * Method 1: Groq API (Llama 3.2 Vision - FREE)
-     * Get API key from: https://console.groq.com
+     * Extract text from PDF via pdftotext (if installed) and analyze with LLM or pattern matching.
      */
-    protected function parseWithGroq($imagePath)
+    protected function parsePdfReceipt(string $pdfPath, array $categories): array
+    {
+        $text = $this->extractTextFromPdf($pdfPath);
+
+        if ($text === '') {
+            Log::warning('PDF receipt text extraction returned empty output', ['file' => $pdfPath]);
+
+            return $this->getDefaultResponse();
+        }
+
+        return $this->analyzeTextWithLLM($text, $categories);
+    }
+
+    protected function extractTextFromPdf(string $pdfPath): string
+    {
+        $binary = trim((string) @shell_exec('command -v pdftotext 2>/dev/null'));
+        if ($binary === '') {
+            return '';
+        }
+
+        $command = sprintf('%s %s - 2>/dev/null', escapeshellcmd($binary), escapeshellarg($pdfPath));
+        $output = (string) @shell_exec($command);
+
+        return trim($output);
+    }
+
+    /**
+     * Method 1: Groq Vision API (configurable via services.groq.vision_model)
+     */
+    protected function parseWithGroq(string $imagePath, array $categories): array
     {
         try {
-            Log::info('Attempting Groq API parsing');
-
-            // Read and encode image
             $imageData = base64_encode(file_get_contents($imagePath));
-            $mimeType = mime_content_type($imagePath);
+            $mimeType = @mime_content_type($imagePath) ?: 'image/jpeg';
 
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . config('services.groq.api_key'),
                 'Content-Type' => 'application/json',
             ])->timeout(30)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model' => 'llama-3.2-90b-vision-preview',
+                'model' => config('services.groq.vision_model', 'meta-llama/llama-4-scout-17b-16e-instruct'),
                 'messages' => [
                     [
                         'role' => 'user',
                         'content' => [
                             [
                                 'type' => 'text',
-                                'text' => $this->getPrompt(),
+                                'text' => $this->getPrompt($categories),
                             ],
                             [
                                 'type' => 'image_url',
                                 'image_url' => [
-                                    'url' => "data:{$mimeType};base64,{$imageData}"
+                                    'url' => "data:{$mimeType};base64,{$imageData}",
                                 ],
                             ],
                         ],
                     ],
                 ],
                 'temperature' => 0.1,
-                'max_tokens' => 1024,
+                'max_tokens' => 512,
             ]);
 
             if ($response->successful()) {
-                $result = $response->json();
-                $content = $result['choices'][0]['message']['content'] ?? '';
-                
-                Log::info('Groq API response', ['content' => $content]);
-                
-                return $this->parseAIResponse($content);
+                $content = $response->json('choices.0.message.content', '');
+
+                return $this->parseAIResponse((string) $content, $categories);
             }
 
-            Log::error('Groq API error', ['response' => $response->body()]);
-            return ['success' => false];
+            Log::error('Groq API error', ['status' => $response->status(), 'response' => $response->body()]);
 
+            return ['success' => false];
         } catch (\Exception $e) {
             Log::error('Groq exception', ['error' => $e->getMessage()]);
+
             return ['success' => false];
         }
     }
 
     /**
-     * Method 2: Together AI (FREE tier available)
-     * Get API key from: https://api.together.xyz
+     * Method 2: Together AI Vision API (configurable via services.together.vision_model)
      */
-    protected function parseWithTogether($imagePath)
+    protected function parseWithTogether(string $imagePath, array $categories): array
     {
         try {
-            Log::info('Attempting Together AI parsing');
-
             $imageData = base64_encode(file_get_contents($imagePath));
-            $mimeType = mime_content_type($imagePath);
+            $mimeType = @mime_content_type($imagePath) ?: 'image/jpeg';
 
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . config('services.together.api_key'),
                 'Content-Type' => 'application/json',
             ])->timeout(30)->post('https://api.together.xyz/v1/chat/completions', [
-                'model' => 'meta-llama/Llama-3.2-11B-Vision-Instruct-Turbo',
+                'model' => config('services.together.vision_model', 'meta-llama/Llama-4-Scout-17B-16E-Instruct'),
                 'messages' => [
                     [
                         'role' => 'user',
                         'content' => [
                             [
                                 'type' => 'text',
-                                'text' => $this->getPrompt(),
+                                'text' => $this->getPrompt($categories),
                             ],
                             [
                                 'type' => 'image_url',
                                 'image_url' => [
-                                    'url' => "data:{$mimeType};base64,{$imageData}"
+                                    'url' => "data:{$mimeType};base64,{$imageData}",
                                 ],
                             ],
                         ],
                     ],
                 ],
                 'temperature' => 0.1,
-                'max_tokens' => 1024,
+                'max_tokens' => 512,
             ]);
 
             if ($response->successful()) {
-                $result = $response->json();
-                $content = $result['choices'][0]['message']['content'] ?? '';
-                
-                Log::info('Together AI response', ['content' => $content]);
-                
-                return $this->parseAIResponse($content);
+                $content = $response->json('choices.0.message.content', '');
+
+                return $this->parseAIResponse((string) $content, $categories);
             }
 
-            Log::error('Together AI error', ['response' => $response->body()]);
-            return ['success' => false];
+            Log::error('Together AI error', ['status' => $response->status(), 'response' => $response->body()]);
 
+            return ['success' => false];
         } catch (\Exception $e) {
             Log::error('Together exception', ['error' => $e->getMessage()]);
+
             return ['success' => false];
         }
     }
 
     /**
-     * Method 3: Tesseract OCR + Free LLM (Best hybrid approach)
+     * Method 3: Tesseract OCR + LLM text analysis
      */
-    protected function parseWithTesseractAndLLM($imagePath)
+    protected function parseWithTesseractAndLLM(string $imagePath, array $categories): array
     {
         try {
-            Log::info('Attempting Tesseract + LLM parsing');
-
-            // First, extract text with Tesseract
             $text = $this->extractTextWithTesseract($imagePath);
-            
-            if (empty($text)) {
-                Log::warning('No text extracted from Tesseract');
+
+            if ($text === '') {
                 return ['success' => false];
             }
 
-            Log::info('Tesseract extracted text', ['text' => substr($text, 0, 200)]);
-
-            // Then use free LLM to understand the text
-            return $this->analyzeTextWithLLM($text);
-
+            return $this->analyzeTextWithLLM($text, $categories);
         } catch (\Exception $e) {
             Log::error('Tesseract + LLM exception', ['error' => $e->getMessage()]);
+
             return ['success' => false];
         }
     }
 
-    /**
-     * Extract text using Tesseract
-     */
-    protected function extractTextWithTesseract($imagePath)
+    protected function extractTextWithTesseract(string $imagePath): string
     {
-        try {
-            // Try different PSM modes for better accuracy
-            $modes = [6, 11, 3, 4];
-            
-            foreach ($modes as $mode) {
-                $command = sprintf(
-                    'tesseract %s stdout --psm %d 2>&1',
-                    escapeshellarg($imagePath),
-                    $mode
-                );
-                
-                $text = shell_exec($command);
-                
-                // Remove the "Estimating resolution" line
-                $lines = explode("\n", $text);
-                $cleanLines = array_filter($lines, function($line) {
-                    return !str_contains(strtolower($line), 'estimating resolution');
-                });
-                $text = implode("\n", $cleanLines);
-                
-                // If we got meaningful text (more than 10 chars), return it
-                if (strlen(trim($text)) > 10) {
-                    Log::info("Tesseract PSM {$mode} extracted text", [
-                        'length' => strlen($text),
-                        'preview' => substr($text, 0, 100)
-                    ]);
-                    return trim($text);
-                }
-            }
-
-            return '';
-
-        } catch (\Exception $e) {
-            Log::error('Tesseract extraction error', ['error' => $e->getMessage()]);
+        $binary = trim((string) @shell_exec('command -v tesseract 2>/dev/null'));
+        if ($binary === '') {
             return '';
         }
+
+        foreach ([6, 11, 3, 4] as $mode) {
+            $command = sprintf(
+                '%s %s stdout --psm %d 2>/dev/null',
+                escapeshellcmd($binary),
+                escapeshellarg($imagePath),
+                $mode
+            );
+
+            $text = (string) @shell_exec($command);
+            $cleanLines = array_filter(explode("\n", $text), fn ($line) => !str_contains(strtolower($line), 'estimating resolution'));
+            $text = trim(implode("\n", $cleanLines));
+
+            if (strlen($text) > 10) {
+                return $text;
+            }
+        }
+
+        return '';
     }
 
     /**
-     * Analyze extracted text with free LLM
+     * Analyze extracted text with configured Groq text LLM (with pattern matching fallback)
      */
-    protected function analyzeTextWithLLM($text)
+    public function analyzeTextWithLLM(string $text, array $userCategories = []): array
     {
+        $categories = $this->normalizeCategories($userCategories);
+
         try {
-            // Try Groq first (fastest and most reliable free option)
             if (config('services.groq.api_key')) {
                 $response = Http::withHeaders([
                     'Authorization' => 'Bearer ' . config('services.groq.api_key'),
                     'Content-Type' => 'application/json',
                 ])->timeout(30)->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => 'llama-3.1-70b-versatile',
+                    'model' => config('services.groq.text_model', 'llama-3.3-70b-versatile'),
                     'messages' => [
                         [
                             'role' => 'system',
@@ -251,333 +299,160 @@ class ReceiptParserService
                         ],
                         [
                             'role' => 'user',
-                            'content' => $this->getTextAnalysisPrompt($text),
+                            'content' => $this->getTextAnalysisPrompt($text, $categories),
                         ],
                     ],
                     'temperature' => 0.1,
-                    'max_tokens' => 1024,
+                    'max_tokens' => 512,
                 ]);
 
                 if ($response->successful()) {
-                    $result = $response->json();
-                    $content = $result['choices'][0]['message']['content'] ?? '';
-                    
-                    Log::info('LLM analysis response', ['content' => $content]);
-                    
-                    return $this->parseAIResponse($content);
+                    $content = (string) $response->json('choices.0.message.content', '');
+                    $parsed = $this->parseAIResponse($content, $categories);
+                    if ($parsed['success']) {
+                        return $parsed;
+                    }
                 }
             }
 
-            // Fallback to pattern matching if LLM fails
-            Log::warning('LLM analysis failed, using pattern matching');
-            return $this->extractDataFromText($text);
-
+            return $this->extractDataFromText($text, $categories);
         } catch (\Exception $e) {
             Log::error('LLM analysis exception', ['error' => $e->getMessage()]);
-            return $this->extractDataFromText($text);
+
+            return $this->extractDataFromText($text, $categories);
         }
     }
 
-    /**
-     * Fallback: Pure Tesseract with pattern matching
-     */
-    protected function parseWithTesseract($imagePath)
+    protected function parseWithTesseract(string $imagePath, array $categories): array
     {
         try {
-            Log::info('Using Tesseract pattern matching fallback');
-
             $text = $this->extractTextWithTesseract($imagePath);
-            
-            if (empty($text)) {
-                Log::warning('Tesseract extracted no text');
+            if ($text === '') {
                 return $this->getDefaultResponse();
             }
 
-            return $this->extractDataFromText($text);
-
+            return $this->extractDataFromText($text, $categories);
         } catch (\Exception $e) {
             Log::error('Tesseract parsing error', ['error' => $e->getMessage()]);
+
             return $this->getDefaultResponse();
         }
     }
 
-    /**
-     * Get AI prompt for receipt analysis
-     */
-    protected function getPrompt()
+    protected function formatCategoryPromptList(array $categories): string
     {
+        return implode("\n", array_map(
+            fn ($cat) => "- {$cat['slug']} ({$cat['name']})",
+            $categories
+        ));
+    }
+
+    protected function getPrompt(array $categories): string
+    {
+        $categoryList = $this->formatCategoryPromptList($categories);
+        $exampleSlug = $categories[0]['slug'];
+
         return <<<PROMPT
-    You are a receipt extraction system for expense tracking.
-    Accuracy and consistency are CRITICAL.
+You are a receipt extraction system for expense tracking.
+Extract structured data from the RECEIPT IMAGE and return VALID JSON ONLY (no markdown, no explanation).
 
-    Your task is to extract structured data from a RECEIPT IMAGE.
+1. TITLE: Identify the merchant/store name near the top (prefer known brands like Indomaret, Alfamart, Gramedia, Miniso, Grab, Gojek, Pertamina, Starbucks, Kopi Kenangan). Format as "<Merchant Name> Purchase" or "Receipt Purchase" if unclear.
+2. AMOUNT: Extract ONLY the FINAL PAID AMOUNT (priority: GRAND TOTAL > TOTAL BAYAR > TOTAL > BAYAR / AMOUNT PAID). Ignore item prices, tax alone, discounts, and change (kembali). Return an INTEGER only.
+3. CATEGORY: Choose EXACTLY ONE slug from this list:
+{$categoryList}
 
-    You MUST follow the rules below EXACTLY.
-
-    ================================================
-    STEP 1 — MERCHANT IDENTIFICATION (TITLE)
-    ================================================
-    Identify the MERCHANT or STORE NAME.
-
-    Rules:
-    - Usually appears near the TOP of the receipt.
-    - Prefer LARGE or PROMINENT text.
-    - DO NOT use:
-    - addresses
-    - phone numbers
-    - cashier names
-    - slogans
-    - dates or receipt numbers
-    - If a known brand exists (Indomaret, Alfamart, Gramedia, Miniso, IKEA, KKV, Mr DIY, Grab, Gojek, Pertamina), ALWAYS use it.
-
-    Title format:
-    "<Merchant Name> Purchase"
-
-    If merchant is unclear:
-    "Receipt Purchase"
-
-    ================================================
-    STEP 2 — FINAL AMOUNT
-    ================================================
-    Extract ONLY the FINAL PAID AMOUNT.
-
-    Priority order:
-    1. GRAND TOTAL
-    2. TOTAL BAYAR
-    3. TOTAL
-    4. BAYAR / AMOUNT PAID
-
-    Rules:
-    - Ignore:
-    - item prices
-    - tax alone
-    - discounts
-    - change (kembali)
-    - Choose the MOST FINAL amount.
-    - INTEGER only (no symbols).
-
-    ================================================
-    STEP 3 — CATEGORY CLASSIFICATION
-    ================================================
-    Choose EXACTLY ONE category:
-
-    transportation
-    food
-    home_utilities
-    entertainment
-
-    IMPORTANT CATEGORY RULES:
-
-    A. TRANSPORTATION
-    - Fuel, parking, toll, taxi, ride-hailing, public transport
-
-    B. FOOD
-    - Restaurant, cafe, grocery, minimarket
-    - Bakery, cake shop, chocolate, snacks, hampers
-    - Food purchased as GIFTS belongs to FOOD
-
-    C. HOME_UTILITIES
-    - Electricity, water, gas, internet, phone, household bills
-    - Cleaning supplies, home essentials
-
-    D. ENTERTAINMENT
-    - Cinema, games, gym, subscriptions
-    - Gift shops, toy stores, stationery, books, souvenirs
-    - Non-food gifts (flowers, toys, accessories, decorations)
-
-    Decision priority:
-    1. Merchant type (PRIMARY)
-    2. Items listed (SECONDARY)
-    3. Gift intent (if present)
-
-    ================================================
-    OUTPUT
-    ================================================
-    Respond with VALID JSON ONLY.
-
-    {
-    "title": "Merchant Name Purchase",
-    "category": "entertainment",
-    "amount": 123456
+Return ONLY valid JSON:
+{
+  "title": "Merchant Name Purchase",
+  "category": "{$exampleSlug}",
+  "amount": 123456
+}
+PROMPT;
     }
 
-    NO markdown.
-    NO explanation.
-    PROMPT;
-    }
-
-
-
-    /**
-     * Get prompt for text analysis
-     */
-    protected function getTextAnalysisPrompt($text)
+    protected function getTextAnalysisPrompt(string $text, array $categories): string
     {
+        $categoryList = $this->formatCategoryPromptList($categories);
+        $exampleSlug = $categories[0]['slug'];
+
         return <<<PROMPT
-    You are analyzing OCR-extracted RECEIPT TEXT.
-    The text may contain errors.
+You are analyzing OCR-extracted RECEIPT TEXT. Return VALID JSON ONLY (no markdown, no explanation).
 
-    ================================================
-    MERCHANT / TITLE
-    ================================================
-    Identify the MERCHANT NAME.
+1. TITLE: Identify the merchant name in the first lines (ignore addresses, phone numbers, dates, receipt IDs). Format as "<Merchant Name> Purchase" or "Receipt Purchase" if unclear.
+2. AMOUNT: Extract the FINAL PAID AMOUNT (priority: GRAND TOTAL > TOTAL BAYAR > TOTAL > BAYAR > AMOUNT). Ignore item prices, tax, discounts, and change (kembali). Return an INTEGER only.
+3. CATEGORY: Choose EXACTLY ONE slug from this list:
+{$categoryList}
 
-    Rules:
-    - Usually in the FIRST 1–5 meaningful lines.
-    - Ignore:
-    - addresses (Jl., Jalan, Street, No.)
-    - phone numbers
-    - dates, times, receipt IDs
-    - Prefer known brands if detected.
+RECEIPT TEXT:
+{$text}
 
-    Title format:
-    "<Merchant Name> Purchase"
-
-    If unclear:
-    "Receipt Purchase"
-
-    ================================================
-    FINAL AMOUNT
-    ================================================
-    Extract the FINAL PAID AMOUNT.
-
-    Keyword priority:
-    GRAND TOTAL > TOTAL BAYAR > TOTAL > BAYAR > AMOUNT
-
-    Rules:
-    - Ignore:
-    - item prices
-    - tax
-    - discount
-    - change (kembali)
-    - Choose the LAST or MOST FINAL amount.
-    - INTEGER only.
-
-    ================================================
-    CATEGORY SELECTION
-    ================================================
-    Choose EXACTLY ONE:
-    transportation | food | home_utilities | entertainment
-
-    Rules:
-    - Merchant name is PRIMARY signal.
-    - Detect GIFT intent using words like:
-    gift, hadiah, kado, souvenir, bunga, boneka, toys, stationery
-    - Food gifts → food
-    - Non-food gifts → entertainment
-
-    If uncertain, choose the MOST LOGICAL consumer category.
-
-    ================================================
-    RECEIPT TEXT
-    ================================================
-    {$text}
-
-    ================================================
-    OUTPUT
-    ================================================
-    Return ONLY valid JSON:
-
-    {
-    "title": "Merchant Name Purchase",
-    "category": "entertainment",
-    "amount": 123456
-    }
-    PROMPT;
+Return ONLY valid JSON:
+{
+  "title": "Merchant Name Purchase",
+  "category": "{$exampleSlug}",
+  "amount": 123456
+}
+PROMPT;
     }
 
-
-
-    /**
-     * Parse AI response (JSON)
-     */
-    protected function parseAIResponse($content)
+    protected function parseAIResponse(string $content, array $categories): array
     {
         try {
-            // Remove markdown code blocks if present
-            $content = preg_replace('/```json\s*|\s*```/', '', $content);
-            $content = trim($content);
-            
-            // Try to find JSON in the response
-            if (preg_match('/\{[^}]+\}/', $content, $matches)) {
+            $content = preg_replace('/```json\s*|\s*```/i', '', $content);
+            $content = trim((string) $content);
+
+            if (preg_match('/\{[^}]+\}/s', $content, $matches)) {
                 $content = $matches[0];
             }
-            
+
             $data = json_decode($content, true);
 
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                Log::error('JSON parsing error', [
-                    'content' => $content,
-                    'error' => json_last_error_msg()
-                ]);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
                 return ['success' => false];
             }
 
-            $result = [
+            return [
                 'success' => true,
                 'title' => $this->sanitizeTitle($data['title'] ?? ''),
-                'category' => $this->validateCategory($data['category'] ?? ''),
+                'category' => $this->validateCategory((string) ($data['category'] ?? ''), $categories),
                 'amount' => $this->sanitizeAmount($data['amount'] ?? 0),
             ];
-
-            Log::info('Successfully parsed AI response', $result);
-
-            return $result;
-
         } catch (\Exception $e) {
-            Log::error('AI response parsing exception', [
-                'error' => $e->getMessage(),
-                'content' => $content
-            ]);
+            Log::error('AI response parsing exception', ['error' => $e->getMessage()]);
+
             return ['success' => false];
         }
     }
 
     /**
-     * Extract data from text using pattern matching
+     * Extract data from plain text using pattern matching & word-boundary category detection.
      */
-    protected function extractDataFromText($text)
+    public function extractDataFromText(string $text, array $userCategories = []): array
     {
-        Log::info('Extracting data using pattern matching', [
-            'text_length' => strlen($text),
-            'text_preview' => substr($text, 0, 200)
-        ]);
+        $categories = $this->normalizeCategories($userCategories);
+        $textLower = mb_strtolower($text, 'UTF-8');
 
-        $text_lower = strtolower($text);
-        
-        // Extract amount
-        $amount = $this->extractAmount($text_lower);
-        
-        // Extract title
-        $lines = array_filter(explode("\n", $text), 'trim');
+        $amount = $this->extractAmount($textLower);
+        $lines = array_filter(explode("\n", $text), fn ($l) => trim($l) !== '');
         $title = $this->extractTitle($lines);
-        
-        // Detect category
-        $category = $this->detectCategory($text_lower);
+        $category = $this->detectCategory($textLower, $categories);
 
-        $result = [
+        return [
             'success' => true,
             'title' => $title,
             'category' => $category,
             'amount' => $amount,
         ];
-
-        Log::info('Pattern matching result', $result);
-
-        return $result;
     }
 
-    /**
-     * Extract amount from text
-     */
-    protected function extractAmount($text)
+    protected function extractAmount(string $text): int
     {
-        $lines = explode("\n", strtolower($text));
+        $lines = explode("\n", mb_strtolower($text, 'UTF-8'));
         $candidates = [];
 
         foreach ($lines as $line) {
-            if (preg_match('/(grand\s*total|total\s*bayar|total|bayar)/', $line)) {
-                if (preg_match('/([0-9][0-9,.]+)/', $line, $m)) {
+            if (preg_match('/\b(grand\s*total|total\s*bayar|total|bayar|amount\s*paid)\b/u', $line)) {
+                if (preg_match('/([0-9][0-9.,]*)/', $line, $m)) {
                     $value = intval(preg_replace('/[^0-9]/', '', $m[1]));
                     if ($value > 0) {
                         $candidates[] = $value;
@@ -586,30 +461,26 @@ class ReceiptParserService
             }
         }
 
-        if (!empty($candidates)) {
-            return max($candidates);
-        }
-
-        return 0;
+        return !empty($candidates) ? max($candidates) : 0;
     }
 
-
-    /**
-     * Extract title from receipt lines
-     */
-    protected function extractTitle($lines)
+    protected function extractTitle(array $lines): string
     {
         foreach ($lines as $line) {
             $line = trim($line);
 
-            if (strlen($line) < 3) continue;
-            if (preg_match('/^[0-9\-\/\:\.\,\s]+$/', $line)) continue;
-
-            // Skip addresses & phone numbers
-            if (preg_match('/(jl\.|jalan|street|no\.|telp|phone)/i', $line)) continue;
-
-            // Skip dates
-            if (preg_match('/\d{2}[\/\-]\d{2}[\/\-]\d{2,4}/', $line)) continue;
+            if (strlen($line) < 3) {
+                continue;
+            }
+            if (preg_match('/^[0-9\-\/\:\.\,\s]+$/', $line)) {
+                continue;
+            }
+            if (preg_match('/\b(jl\.?|jalan|street|no\.|telp|phone)\b/iu', $line)) {
+                continue;
+            }
+            if (preg_match('/\d{2}[\/\-]\d{2}[\/\-]\d{2,4}/', $line)) {
+                continue;
+            }
 
             return ucwords(strtolower(substr($line, 0, 100)));
         }
@@ -617,154 +488,134 @@ class ReceiptParserService
         return 'Receipt Purchase';
     }
 
-
     /**
-     * Detect category based on keywords
+     * Detect category using word-boundary regex (\b) to avoid substring false positives
+     * (e.g., "chair" matching "air", or "total" matching "tol"), plus dynamic matching for custom category names.
      */
-    protected function detectCategory($text)
+    public function detectCategory(string $text, array $userCategories = []): string
     {
-        $text = strtolower($text);
+        $categories = $this->normalizeCategories($userCategories);
+        $validSlugs = array_column($categories, 'slug');
+        $text = mb_strtolower($text, 'UTF-8');
 
-        $categories = [
+        $keywordMap = [
             'transportation' => [
-                'taxi','grab','gojek','uber','fuel','bensin','pertamina','shell',
-                'parking','parkir','toll','tol','bus','kereta','train','motor','ojek','pesawat',
-                'angkot','transjakarta','commuter','mrt','lrt','truk',
-                'spbu','gas station','stasiun','terminal','pelabuhan','port',
-                'damri','angkasa','airport','bandara','helipad','travel',
-                'rental','sewa mobil','car rental','bike rental','scooter',
-                'carwash','cuci mobil','mobil','automotive','bengkel','workshop',
-                'tire','ban','oil change','ganti oli','maintenance','perawatan',
-                'driver','supir','ojol','online taxi','angkutan','public transport',
-                'kendaraan','vehicle','ford','toyota','honda','suzuki','yamaha'
+                'taxi', 'grab', 'gojek', 'uber', 'fuel', 'bensin', 'pertamina', 'shell',
+                'parking', 'parkir', 'toll', 'tol', 'bus', 'kereta', 'train', 'motor', 'ojek', 'pesawat',
+                'angkot', 'transjakarta', 'commuter', 'mrt', 'lrt', 'spbu', 'gas station',
+                'stasiun', 'terminal', 'pelabuhan', 'damri', 'airport', 'bandara',
+                'car rental', 'sewa mobil', 'carwash', 'cuci mobil', 'bengkel', 'ganti oli', 'ojol',
             ],
-
             'food' => [
-                'restaurant','resto','cafe','kopi','coffee','makan','food',
-                'indomaret','alfamart','supermarket','hypermart','grocery',
-                'bakery','cake','roti','chocolate','coklat','snack',
-                'gofood','grabfood','delivery','pizza','kfc','mcdonald',
-                'hampers','parcel','warung','warteg','rumah makan','kedai','bistro','diner',
-                'takeaway','take out','drive thru','buffet','catering',
-                'minuman','drink','tea','teh','boba','bubble tea','juice','jus',
-                'soda','soft drink','water','aqua','le minerale','vit',
-                'martabak','burger','steak','sushi','ramen','pasta','noodles',
-                'mie','bakmi','sate','satay','seafood','ikan','ayam','chicken',
-                'beef','daging','vegetarian','vegan','healthy food','salad',
-                'dessert','ice cream','es krim','gelato','donut','doughnut',
-                'mart','alfamidi','circle k','yomart','super indo','giant',
-                'carrefour','lotus','lotte mart','rancak','segari','pasar',
-                'market','wet market','toko kelontong','mini market',
-                'foodpanda','shopeefood','traveloka eats','dana food',
-                'zipping','hangry','pahala','burger king','jco','starbucks',
-                'kopi kenangan','fore','janji jiwa','chatime','koki'
+                'restaurant', 'resto', 'cafe', 'kopi', 'coffee', 'makan', 'food',
+                'indomaret', 'alfamart', 'supermarket', 'hypermart', 'grocery',
+                'bakery', 'cake', 'roti', 'chocolate', 'coklat', 'snack',
+                'gofood', 'grabfood', 'pizza', 'kfc', 'mcdonald', 'hampers', 'parcel',
+                'warung', 'warteg', 'rumah makan', 'kedai', 'bistro', 'catering',
+                'minuman', 'tea', 'teh', 'boba', 'juice', 'jus', 'martabak', 'burger',
+                'steak', 'sushi', 'ramen', 'pasta', 'bakmi', 'sate', 'seafood', 'ayam',
+                'gelato', 'donut', 'alfamidi', 'circle k', 'super indo', 'pasar',
+                'shopeefood', 'starbucks', 'kopi kenangan', 'fore', 'janji jiwa', 'chatime',
             ],
-
             'home_utilities' => [
-                'pln','listrik','electricity','pdam','air','water',
-                'wifi','internet','indihome','telkom',
-                'gas','lpg','pulsa','token','household','detergent','sabun',
-                'briket','kerosin','kayu bakar','biosolar','solar',
-                'first media','biznet','myrepublic','oxygen','mega',
-                'xl home','bolt','smartfren','cable','tv kabel',
-                'tv subscription','tv langganan','streaming','youtube premium',
-                'disney+','hbo','viu','vision+','mola tv',
-                'maintenance fee','iuran','sumbangan','contribution',
-                'security','satpam','keamanan','cleaning service','kebersihan',
-                'laundry','dry clean','setrika','ironing','jemput laundry',
-                'repair','perbaikan','service ac','ac service','water heater',
-                'dispenser','filter air','water filter','pompa air','water pump',
-                'pest control','pembasmi','fumigasi','exterminator',
-                'gardener','tukang kebun','pool maintenance','kolam renang',
-                'asuransi rumah','home insurance','kredit rumah','home loan',
-                'property tax','pbb','imb','permit','perizinan'
+                'pln', 'listrik', 'electricity', 'pdam', 'air bersih', 'water bill',
+                'wifi', 'internet', 'indihome', 'telkom', 'lpg', 'pulsa', 'token listrik',
+                'household', 'detergent', 'sabun', 'briket', 'kerosin', 'kayu bakar', 'biosolar',
+                'first media', 'biznet', 'myrepublic', 'xl home', 'tv kabel', 'iuran',
+                'laundry', 'dry clean', 'setrika', 'service ac', 'water heater', 'pbb',
             ],
-
             'entertainment' => [
-                'cinema','movie','film','bioskop','xxi','cgv',
-                'game','playstation','steam',
-                'spotify','netflix','subscription',
-                'gym','fitness','sport',
-                'gift','hadiah','kado','souvenir',
-                'flower','bunga','toy','toys','boneka',
-                'book','buku','stationery','alat tulis',
-                'miniso','mr diy','gramedia','ikea','kkv',
-                'briket','kerosin','kayu bakar','biosolar','solar',
-                'hbo go','disney hotstar','prime video','apple tv','paramount',
-                'youtube music','apple music','deezer','tidal','joox',
-                'concert','konser','festival','pameran','exhibition',
-                'museum','galeri','art gallery','teater','theater','opera',
-                'karaoke','noraebang','bowling','billiard','pool',
-                'arcade','game center','timezone','funworld',
-                'theme park','taman bermain','dunia fantasi','dufan',
-                'trans studio','waterbom','water park','sea world',
-                'zoo','kebun binatang','aquarium','safari','taman safari',
-                'hiking','camping','outbond','adventure','paintball',
-                'laser tag','escape room','virtual reality','vr',
-                'photobooth','photo studio','studio foto','prewedding',
-                'craft','kerajinan','hobby','hobi','collection','koleksi',
-                'musical instrument','alat musik','gitar','piano','drum',
-                'art supplies','perlengkapan seni','craft supplies',
-                'board game','card game','puzzle','lego','action figure',
-                'antique','antik','vintage','collectible','komik','comic',
-                'manga','anime','merchandise','fan merchandise',
-                'tiket.com','traveloka','pegipegi','tiket event',
-                'membership','keanggotaan','club','klub','community'
+                'cinema', 'movie', 'film', 'bioskop', 'xxi', 'cgv', 'game', 'playstation', 'steam',
+                'spotify', 'netflix', 'gym', 'fitness', 'gift', 'hadiah', 'kado', 'souvenir',
+                'flower', 'bunga', 'toy', 'toys', 'boneka', 'book', 'buku', 'stationery', 'alat tulis',
+                'miniso', 'mr diy', 'gramedia', 'ikea', 'kkv', 'disney+', 'prime video',
+                'concert', 'konser', 'festival', 'museum', 'karaoke', 'bowling', 'billiard',
+                'timezone', 'dufan', 'waterbom', 'zoo', 'aquarium', 'photobooth', 'komik', 'lego',
             ],
         ];
 
-        $scores = array_fill_keys(array_keys($categories), 0);
+        $scores = array_fill_keys($validSlugs, 0);
 
-        foreach ($categories as $category => $keywords) {
+        // Score built-in keyword sets when present in the user's categories
+        foreach ($keywordMap as $slug => $keywords) {
+            if (!array_key_exists($slug, $scores)) {
+                continue;
+            }
             foreach ($keywords as $word) {
-                if (strpos($text, $word) !== false) {
-                    $scores[$category] += 2;
+                if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($word, '/') . '(?![\p{L}\p{N}])/iu', $text)) {
+                    $scores[$slug] += 2;
                 }
             }
         }
 
-        // Gift override logic
-        if (preg_match('/gift|hadiah|kado|souvenir|bunga|boneka|toy/', $text)) {
-            if (!preg_match('/food|cake|coklat|snack|hampers/', $text)) {
-                $scores['entertainment'] += 5;
+        // Also match user's custom category names/slugs directly against receipt text
+        foreach ($categories as $cat) {
+            $slug = $cat['slug'];
+            $terms = array_unique(array_filter(preg_split('/[\s_&\/\-]+/', mb_strtolower($cat['name'], 'UTF-8'))));
+            foreach ($terms as $term) {
+                if (mb_strlen($term, 'UTF-8') < 3) {
+                    continue;
+                }
+                if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($term, '/') . '(?![\p{L}\p{N}])/iu', $text)) {
+                    $scores[$slug] += 3;
+                }
             }
         }
 
+        // Gift override logic when entertainment exists
+        if (
+            array_key_exists('entertainment', $scores)
+            && preg_match('/\b(gift|hadiah|kado|souvenir|bunga|boneka|toy|toys)\b/iu', $text)
+            && !preg_match('/\b(food|cake|coklat|snack|hampers)\b/iu', $text)
+        ) {
+            $scores['entertainment'] += 5;
+        }
+
         arsort($scores);
-
         $top = array_key_first($scores);
-        return $scores[$top] > 0 ? $top : 'food';
+
+        if ($top !== null && $scores[$top] > 0) {
+            return $top;
+        }
+
+        return in_array('food', $validSlugs, true) ? 'food' : ($validSlugs[0] ?? 'food');
     }
 
-
-
-    /**
-     * Sanitize and validate extracted data
-     */
-    protected function sanitizeTitle($title)
+    protected function sanitizeTitle(string $title): string
     {
-        $title = strip_tags($title);
+        $title = trim(strip_tags($title));
         $title = substr($title, 0, 255);
-        return $title ?: 'Expense from Receipt';
+
+        return $title !== '' ? $title : 'Expense from Receipt';
     }
 
-    protected function validateCategory($category)
+    protected function validateCategory(string $category, array $categories): string
     {
-        $valid = ['transportation', 'food', 'home_utilities', 'entertainment'];
-        return in_array($category, $valid) ? $category : 'food';
+        $validSlugs = array_column($categories, 'slug');
+        $normalized = strtolower(trim($category));
+
+        if (in_array($normalized, $validSlugs, true)) {
+            return $normalized;
+        }
+
+        // Try matching by name if AI returned display name instead of slug
+        foreach ($categories as $cat) {
+            if (strtolower($cat['name']) === $normalized) {
+                return $cat['slug'];
+            }
+        }
+
+        return in_array('food', $validSlugs, true) ? 'food' : ($validSlugs[0] ?? 'food');
     }
 
-    protected function sanitizeAmount($amount)
+    protected function sanitizeAmount(mixed $amount): int
     {
-        $amount = preg_replace('/[^0-9.]/', '', (string)$amount);
-        $amount = floatval($amount);
-        return max(0, intval($amount));
+        $clean = preg_replace('/[^0-9.]/', '', (string) $amount);
+
+        return max(0, intval(floatval($clean)));
     }
 
-    /**
-     * Get default response when parsing fails
-     */
-    protected function getDefaultResponse()
+    protected function getDefaultResponse(): array
     {
         return [
             'success' => false,

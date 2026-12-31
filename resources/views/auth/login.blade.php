@@ -100,6 +100,17 @@
                     @enderror
                 </div>
 
+                <!-- Remember Me & Forgot Password -->
+                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                    <label class="inline-flex items-center gap-2 text-[var(--text-muted)] cursor-pointer select-none">
+                        <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }} class="w-4 h-4 rounded accent-blue-600">
+                        <span>{{ __('messages.remember_me') }}</span>
+                    </label>
+                    <a href="{{ route('password.request') }}" class="text-[var(--accent-blue)] hover:underline font-medium">
+                        {{ __('messages.forgot_password') }}
+                    </a>
+                </div>
+
                 <!-- Submit Button -->
                 <button
                     type="submit"

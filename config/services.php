@@ -6,31 +6,19 @@ return [
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
     */
 
-    // Groq API (FREE AI)
+    // Groq API (Primary Vision & Text LLM for Receipt Parsing)
     'groq' => [
         'api_key' => env('GROQ_API_KEY'),
+        'vision_model' => env('GROQ_VISION_MODEL', 'meta-llama/llama-4-scout-17b-16e-instruct'),
+        'text_model' => env('GROQ_TEXT_MODEL', 'llama-3.3-70b-versatile'),
     ],
 
-    // Together AI (Alternative FREE AI)
+    // Together AI (Secondary Vision LLM Fallback)
     'together' => [
         'api_key' => env('TOGETHER_API_KEY'),
-    ],
-
-    // OCR.space (Fallback)
-    'ocrspace' => [
-        'api_key' => env('OCRSPACE_API_KEY', 'helloworld'),
-    ],
-    
-    'huggingface' => [
-        'api_key' => env('HUGGINGFACE_API_KEY'),
+        'vision_model' => env('TOGETHER_VISION_MODEL', 'meta-llama/Llama-4-Scout-17B-16E-Instruct'),
     ],
 
     'postmark' => [

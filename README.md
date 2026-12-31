@@ -72,44 +72,29 @@ DB_PASSWORD=your_database_password
 
 Replace `your_database_name`, `your_database_username`, and `your_database_password` with your actual database credentials.
 
-### 5. Configure API Keys
+### 5. Configure API Keys (Optional AI Receipt Scanning)
 
-This project requires two additional API keys. Add them to your `.env` file:
+FillUp uses Groq Vision/Text models by default (with optional Together AI fallback) to automatically extract expense details from uploaded receipt images and PDFs. Add your key to `.env`:
 
 ```dotenv
-OCRSPACE_API_KEY=your_ocrspace_api_key
 GROQ_API_KEY=your_groq_api_key
+# Optional model overrides (defaults shown):
+GROQ_VISION_MODEL=meta-llama/llama-4-scout-17b-16e-instruct
+GROQ_TEXT_MODEL=llama-3.3-70b-versatile
+
+# Optional fallback provider:
+# TOGETHER_API_KEY=your_together_api_key
+# TOGETHER_VISION_MODEL=meta-llama/Llama-4-Scout-17B-16E-Instruct
 ```
 
-#### Getting the OCR.space API Key
-
-OCR.space provides optical character recognition services.
-
-**Option 1: Free API Key (Recommended for Development)**
-1. Visit [OCR.space API](https://ocr.space/ocrapi)
-2. Sign up for a free account
-3. You'll receive an API key via email
-4. Copy the API key and paste it in your `.env` file as `OCRSPACE_API_KEY`
-
-**Option 2: Using OCR.space Desktop Application**
-1. Download the OCR.space desktop application from their [GitHub releases](https://github.com/A9T9/Free-OCR-Software/releases)
-2. Install the application on your system
-3. Add the application to your system PATH (optional, for command-line usage)
-4. If using the desktop version programmatically, configure the path in your application
-
-#### Getting the Groq API Key
-
-Groq provides AI language model APIs for fast inference.
+#### Getting a Groq API Key
 
 1. Visit [Groq Console](https://console.groq.com)
-2. Sign up for a free account or log in
-3. Navigate to the API Keys section in your dashboard
-4. Click "Create API Key"
-5. Give your key a descriptive name (e.g., "Laravel Project")
-6. Copy the generated API key
-7. Paste it in your `.env` file as `GROQ_API_KEY`
+2. Sign up or log in to your account
+3. Navigate to **API Keys** and click **Create API Key**
+4. Copy the generated key into `.env` as `GROQ_API_KEY`
 
-**Important:** Keep your API keys secure and never commit them to version control!
+**Important:** Keep your API keys secure and never commit `.env` to version control!
 
 ### 6. Run Database Migrations
 

@@ -162,11 +162,11 @@ flowchart LR
 ### Phase 3 — Core Architecture, AI Modernization & Engineering Quality
 *Goal: Remove structural bottlenecks before building major features.*
 
-- [ ] **Custom Categories architecture**: Replace `expenses.category` ENUM and `users.budget_*` columns with a normalized `categories` table (`user_id`, `name`, `slug`, `color`, `icon`, `budget_percentage`), seed the 4 default categories per user, and pass user categories dynamically into AI receipt classification.
-- [ ] **Migrate to standard Laravel Auth**: Replace custom `CheckSession` with Laravel's `Auth::attempt` / `auth` middleware, enabling Remember Me, Password Reset ("Forgot Password"), Email Verification, and Eloquent Policies (`ExpensePolicy`).
-- [ ] **Modernize [`ReceiptParserService.php`](../app/Services/ReceiptParserService.php)**: Move AI model IDs into `config/services.php`/`.env` using active vision/text models, handle PDF receipts explicitly, reconcile or remove unused `OCRSPACE_API_KEY`/`HUGGINGFACE_API_KEY` config & docs, deduplicate fallback keywords, and switch `strpos()` to word-boundary regex (`\b`).
-- [ ] **Switch frontend from CDN to Vite + Tailwind v4**: Replace `cdn.tailwindcss.com` in [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php) with `@vite(['resources/css/app.css', 'resources/js/app.js'])`.
-- [ ] **Add automated Pest test suite**: Write feature/unit tests covering auth, `403` ownership checks, upload validation/path traversal, budget math, dashboard aggregation, and mocked receipt parsing.
+- [x] **Custom Categories architecture**: Replace `expenses.category` ENUM and `users.budget_*` columns with a normalized `categories` table (`user_id`, `name`, `slug`, `color`, `icon`, `budget_percentage`), seed the 4 default categories per user, and pass user categories dynamically into AI receipt classification.
+- [x] **Migrate to standard Laravel Auth**: Replace custom `CheckSession` with Laravel's `Auth::attempt` / `auth` middleware, enabling Remember Me, Password Reset ("Forgot Password"), Email Verification, and Eloquent Policies (`ExpensePolicy`, `CategoryPolicy`).
+- [x] **Modernize [`ReceiptParserService.php`](../app/Services/ReceiptParserService.php)**: Move AI model IDs into `config/services.php`/`.env` using active vision/text models, handle PDF receipts explicitly, reconcile or remove unused `OCRSPACE_API_KEY`/`HUGGINGFACE_API_KEY` config & docs, deduplicate fallback keywords, and switch `strpos()` to word-boundary regex (`\b`).
+- [x] **Switch frontend from CDN to Vite + Tailwind v4**: Replace `cdn.tailwindcss.com` in [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php) with `@vite(['resources/css/app.css', 'resources/js/app.js'])`.
+- [x] **Add automated Pest test suite**: Write feature/unit tests covering auth, `403` ownership checks, upload validation/path traversal, budget math, dashboard aggregation, and mocked receipt parsing.
 
 ### Phase 4 — Product & AI Feature Expansions
 *Goal: Grow FillUp from a 4-category expense tracker into a full personal finance app.*

@@ -11,16 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-
-        // Register the web middleware group properly
         $middleware->web([
             \App\Http\Middleware\LocaleMiddleware::class,
         ]);
-        
-        $middleware->alias([
-            'check.session' => \App\Http\Middleware\CheckSession::class,
-        ]);
 
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

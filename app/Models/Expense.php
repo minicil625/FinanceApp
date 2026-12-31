@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
     protected $fillable = [
         'user_id',
+        'category_id',
         'title',
         'details',
         'category',
@@ -24,9 +26,17 @@ class Expense extends Model
     /**
      * Get the user that owns the expense
      */
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the category model associated with this expense
+     */
+    public function categoryModel(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     /**
@@ -39,13 +49,18 @@ class Expense extends Model
     }
 
     /**
-     * Scope to filter by category
+     * Scope to filter by category ID or slug
      */
     public function scopeByCategory($query, $category)
     {
-        if ($category && $category !== 'all') {
-            return $query->where('category', $category);
+        if (!$category || $category === 'all') {
+            return $query;
         }
-        return $query;
+
+        if (is_numeric($category)) {
+            return $query->where('category_id', (int) $category);
+        }
+
+        return $query->where('category', $category);
     }
 }
