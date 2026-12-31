@@ -16,7 +16,7 @@ class CheckSession
     public function handle(Request $request, Closure $next): Response
     {
         if (! session()->has('user_id')) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         return $next($request);

@@ -64,7 +64,7 @@
                             </svg>
                         </div>
                         <p class="text-xs sm:text-sm text-[var(--text)]">
-                            <strong class="font-semibold text-purple-500">AI-Powered:</strong> Upload a receipt and we'll automatically extract the details!
+                            <strong class="font-semibold text-[var(--accent-purple)]">{{ __('messages.ai_powered') }}</strong> {{ __('messages.ai_receipt_banner') }}
                         </p>
                     </div>
                 </div>
@@ -76,6 +76,7 @@
                         name="receipt"
                         id="receipt"
                         accept="image/*,.pdf"
+                        @error('receipt') aria-invalid="true" aria-describedby="err-receipt" @enderror
                         class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         onchange="handleReceiptUpload(this)"
                     >
@@ -84,40 +85,40 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                         </svg>
                         <p class="text-sm font-medium text-[var(--text)] mb-1">
-                            <span class="text-blue-500">{{ __('messages.click_to_upload') }}</span> {{ __('messages.or_drag_drop') }}
+                            <span class="text-[var(--accent-blue)]">{{ __('messages.click_to_upload') }}</span> {{ __('messages.or_drag_drop') }}
                         </p>
                         <p class="text-xs text-[var(--text-muted)]">{{ __('messages.file_types') }}</p>
-                        <p id="file-name" class="text-sm text-blue-500 font-medium mt-2 hidden"></p>
+                        <p id="file-name" class="text-sm text-[var(--accent-blue)] font-medium mt-2 hidden"></p>
                     </div>
 
                     <!-- Processing Indicator -->
-                    <div class="text-center hidden" id="processing-indicator">
+                    <div class="text-center hidden" id="processing-indicator" role="status" aria-live="polite">
                         <div class="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500 mb-2"></div>
-                        <p class="text-sm font-medium text-[var(--text)]">🤖 AI is analyzing your receipt...</p>
-                        <p class="text-xs text-[var(--text-muted)] mt-1">This may take a few seconds</p>
+                        <p class="text-sm font-medium text-[var(--text)]">🤖 {{ __('messages.ai_analyzing') }}</p>
+                        <p class="text-xs text-[var(--text-muted)] mt-1">{{ __('messages.ai_analyzing_wait') }}</p>
                     </div>
 
                     <!-- Success Indicator -->
-                    <div class="text-center hidden" id="success-indicator">
+                    <div class="text-center hidden" id="success-indicator" role="status" aria-live="polite">
                         <div class="w-10 h-10 mx-auto bg-emerald-500/15 rounded-full flex items-center justify-center mb-2">
-                            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg class="w-5 h-5 text-[var(--success-text)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                             </svg>
                         </div>
-                        <p class="text-sm font-medium text-emerald-500">✨ Receipt analyzed successfully!</p>
+                        <p class="text-sm font-medium text-[var(--success-text)]">✨ {{ __('messages.ai_analyzed_success') }}</p>
                         <p class="text-xs text-[var(--text-muted)] mt-1" id="uploaded-file-name"></p>
-                        <button type="button" onclick="resetUpload()" class="relative z-10 text-xs text-blue-500 hover:underline mt-2 px-2 py-1">
-                            Upload different receipt
+                        <button type="button" onclick="resetUpload()" class="relative z-10 text-xs text-[var(--accent-blue)] hover:underline mt-2 px-2 py-1">
+                            {{ __('messages.ai_upload_different') }}
                         </button>
                     </div>
                 </div>
                 @error('receipt')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-receipt" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
 
                 <!-- Error Display -->
-                <div id="parse-error" class="hidden bg-red-500/10 border border-red-500/30 rounded-xl p-3 mt-2">
-                    <p class="text-sm text-red-500" id="parse-error-message"></p>
+                <div id="parse-error" class="hidden bg-red-500/10 border border-red-500/30 rounded-xl p-3 mt-2" role="alert">
+                    <p class="text-sm text-[var(--danger-text)]" id="parse-error-message"></p>
                 </div>
             </div>
 
@@ -133,10 +134,11 @@
                     required
                     value="{{ old('title') }}"
                     placeholder="{{ __('messages.title_placeholder') }}"
+                    @error('title') aria-invalid="true" aria-describedby="err-title" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                 @error('title')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-title" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -149,6 +151,7 @@
                     name="category"
                     id="category"
                     required
+                    @error('category') aria-invalid="true" aria-describedby="err-category" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                     <option value="">{{ __('messages.select_category') }}</option>
@@ -158,7 +161,7 @@
                     <option value="entertainment" {{ old('category') === 'entertainment' ? 'selected' : '' }}>{{ __('messages.category_entertainment') }}</option>
                 </select>
                 @error('category')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-category" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -175,15 +178,19 @@
                         type="number"
                         name="amount"
                         id="amount"
+                        inputmode="numeric"
                         required
                         min="0"
                         value="{{ old('amount') }}"
                         placeholder="0"
+                        data-rp-target="amount-rp-hint"
+                        @error('amount') aria-invalid="true" aria-describedby="err-amount" @enderror
                         class="app-input w-full pl-12 pr-4 py-3 rounded-xl text-sm"
                     >
                 </div>
+                <p id="amount-rp-hint" class="text-xs font-semibold text-[var(--accent-blue)] hidden" aria-live="polite"></p>
                 @error('amount')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-amount" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -198,10 +205,11 @@
                     id="details"
                     rows="3"
                     placeholder="{{ __('messages.details_placeholder') }}"
+                    @error('details') aria-invalid="true" aria-describedby="err-details" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm resize-none"
                 >{{ old('details') }}</textarea>
                 @error('details')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-details" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -216,10 +224,11 @@
                     id="expense_date"
                     required
                     value="{{ old('expense_date', now()->format('Y-m-d\TH:i')) }}"
+                    @error('expense_date') aria-invalid="true" aria-describedby="err-date" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                 @error('expense_date')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-date" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -254,7 +263,7 @@
             </div>
             <div>
                 <h3 class="font-semibold text-[var(--text)] text-sm mb-1">💡 {{ __('messages.quick_tip') }}</h3>
-                <p class="text-xs sm:text-sm text-[var(--text-muted)]">Upload a receipt image and our AI will automatically fill in the title, category, and amount. You can then review and adjust before saving!</p>
+                <p class="text-xs sm:text-sm text-[var(--text-muted)]">{{ __('messages.quick_tip_ai') }}</p>
             </div>
         </div>
     </div>
@@ -263,6 +272,9 @@
 
 <script>
 let currentFile = null;
+const aiParseFailedText = @json(__('messages.ai_parse_failed'));
+const aiNetworkErrorText = @json(__('messages.ai_network_error'));
+const savingText = @json(__('messages.saving'));
 
 async function handleReceiptUpload(input) {
     if (!input.files || !input.files[0]) return;
@@ -295,7 +307,9 @@ async function handleReceiptUpload(input) {
                 document.getElementById('category').value = result.data.category;
             }
             if (result.data.amount) {
-                document.getElementById('amount').value = result.data.amount;
+                const amtInput = document.getElementById('amount');
+                amtInput.value = result.data.amount;
+                amtInput.dispatchEvent(new Event('input'));
             }
             if (result.temp_path) {
                 document.getElementById('temp_receipt_path').value = result.temp_path;
@@ -304,12 +318,12 @@ async function handleReceiptUpload(input) {
             showSuccessState(fileName);
             document.getElementById('parse-error').classList.add('hidden');
         } else {
-            showErrorState(result.message || 'Failed to parse receipt');
+            showErrorState(result.message || aiParseFailedText);
             showUploadState();
         }
     } catch (error) {
         console.error('Upload error:', error);
-        showErrorState('Network error. Please try again.');
+        showErrorState(aiNetworkErrorText);
         showUploadState();
     }
 }
@@ -347,13 +361,15 @@ function resetUpload() {
     showUploadState();
     document.getElementById('title').value = '';
     document.getElementById('category').value = '';
-    document.getElementById('amount').value = '';
+    const amtInput = document.getElementById('amount');
+    amtInput.value = '';
+    amtInput.dispatchEvent(new Event('input'));
 }
 
 document.getElementById('expense-form').addEventListener('submit', function() {
     const submitBtn = document.getElementById('submit-btn');
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="ml-2">Saving...</span>';
+    submitBtn.innerHTML = '<svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="ml-2">' + savingText + '</span>';
 });
 </script>
 

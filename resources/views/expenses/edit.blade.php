@@ -43,6 +43,8 @@
         <form action="{{ route('expenses.update', $expense->id) }}" method="POST" enctype="multipart/form-data" class="p-5 sm:p-7 space-y-5">
             @csrf
 
+            <input type="hidden" name="temp_receipt_path" id="edit_temp_receipt_path">
+
             <!-- Title Field -->
             <div class="space-y-1.5">
                 <label for="title" class="block text-sm font-semibold text-[var(--text)]">
@@ -55,10 +57,11 @@
                     value="{{ old('title', $expense->title) }}"
                     required
                     placeholder="{{ __('messages.title_placeholder') }}"
+                    @error('title') aria-invalid="true" aria-describedby="err-title" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                 @error('title')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-title" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -73,10 +76,11 @@
                     name="details"
                     rows="3"
                     placeholder="{{ __('messages.details_placeholder') }}"
+                    @error('details') aria-invalid="true" aria-describedby="err-details" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm resize-none"
                 >{{ old('details', $expense->details) }}</textarea>
                 @error('details')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-details" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -89,6 +93,7 @@
                     id="category"
                     name="category"
                     required
+                    @error('category') aria-invalid="true" aria-describedby="err-category" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                     <option value="">{{ __('messages.select_category') }}</option>
@@ -98,7 +103,7 @@
                     <option value="entertainment" {{ old('category', $expense->category) === 'entertainment' ? 'selected' : '' }}>{{ __('messages.category_entertainment') }}</option>
                 </select>
                 @error('category')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-category" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -115,15 +120,19 @@
                         type="number"
                         id="amount"
                         name="amount"
+                        inputmode="numeric"
                         value="{{ old('amount', $expense->amount) }}"
                         required
                         min="0"
                         placeholder="0"
+                        data-rp-target="edit-amount-rp-hint"
+                        @error('amount') aria-invalid="true" aria-describedby="err-amount" @enderror
                         class="app-input w-full pl-12 pr-4 py-3 rounded-xl text-sm"
                     >
                 </div>
+                <p id="edit-amount-rp-hint" class="text-xs font-semibold text-[var(--accent-blue)] hidden" aria-live="polite"></p>
                 @error('amount')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-amount" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -138,16 +147,17 @@
                     name="expense_date"
                     required
                     value="{{ old('expense_date', $expense->expense_date ? $expense->expense_date->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i')) }}"
+                    @error('expense_date') aria-invalid="true" aria-describedby="err-date" @enderror
                     class="app-input w-full px-4 py-3 rounded-xl text-sm"
                 >
                 @error('expense_date')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-date" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Current Receipt Display -->
+            <!-- Current Receipt Display + Removal Checkbox -->
             @if ($expense->receipt)
-                <div class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-4">
+                <div class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
@@ -170,14 +180,23 @@
                             </svg>
                         </a>
                     </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--danger-text)] font-medium cursor-pointer pt-2 border-t border-blue-500/20 w-full">
+                        <input type="checkbox" name="remove_receipt" value="1" class="w-4 h-4 rounded accent-red-600">
+                        <span>{{ __('messages.remove_receipt') }}</span>
+                    </label>
                 </div>
             @endif
 
-            <!-- Receipt Upload -->
-            <div class="space-y-1.5">
+            <!-- Receipt Upload with Optional AI Re-Scan -->
+            <div class="space-y-2">
                 <label for="receipt" class="block text-sm font-semibold text-[var(--text)]">
                     {{ __('messages.expense_receipt_optional') }}
                 </label>
+
+                <div class="bg-purple-500/10 border border-purple-500/25 rounded-xl p-3 text-xs sm:text-sm text-[var(--text)]">
+                    <strong class="font-semibold text-[var(--accent-purple)]">{{ __('messages.ai_powered') }}</strong> {{ __('messages.ai_receipt_banner') }}
+                </div>
 
                 <div class="relative border-2 border-dashed border-[var(--border)] rounded-xl p-6 hover:border-blue-500 transition-colors bg-[var(--bg)]">
                     <input
@@ -185,24 +204,35 @@
                         name="receipt"
                         id="receipt"
                         accept="image/*,.pdf"
+                        @error('receipt') aria-invalid="true" aria-describedby="err-receipt" @enderror
                         class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        onchange="updateFileName(this)"
+                        onchange="handleEditReceiptUpload(this)"
                     >
-                    <div class="text-center">
+                    <div class="text-center" id="edit-upload-content">
                         <svg class="w-10 h-10 mx-auto text-[var(--text-muted)] mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                         </svg>
                         <p class="text-sm font-medium text-[var(--text)] mb-1">
-                            <span class="text-blue-500">{{ __('messages.click_to_upload') }}</span> {{ __('messages.or_drag_drop') }}
+                            <span class="text-[var(--accent-blue)]">{{ __('messages.click_to_upload') }}</span> {{ __('messages.or_drag_drop') }}
                         </p>
                         <p class="text-xs text-[var(--text-muted)]">{{ __('messages.file_types') }}</p>
                         <p class="text-xs text-[var(--text-muted)] mt-1">{{ __('messages.upload_new_replace') }}</p>
-                        <p id="file-name" class="text-sm text-blue-500 font-medium mt-2 hidden"></p>
+                    </div>
+                    <div class="text-center hidden" id="edit-processing" role="status" aria-live="polite">
+                        <div class="inline-block animate-spin rounded-full h-9 w-9 border-b-2 border-blue-500 mb-2"></div>
+                        <p class="text-sm font-medium text-[var(--text)]">🤖 {{ __('messages.ai_analyzing') }}</p>
+                    </div>
+                    <div class="text-center hidden" id="edit-success" role="status" aria-live="polite">
+                        <p class="text-sm font-medium text-[var(--success-text)]">✨ {{ __('messages.ai_analyzed_success') }}</p>
+                        <p id="edit-file-name" class="text-xs text-[var(--text-muted)] mt-1"></p>
                     </div>
                 </div>
                 @error('receipt')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p id="err-receipt" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
                 @enderror
+                <div id="edit-parse-error" class="hidden bg-red-500/10 border border-red-500/30 rounded-xl p-3" role="alert">
+                    <p id="edit-parse-error-msg" class="text-sm text-[var(--danger-text)]"></p>
+                </div>
             </div>
 
             <!-- Action Buttons -->
@@ -243,11 +273,49 @@
 </div>
 
 <script>
-function updateFileName(input) {
-    const fileName = document.getElementById('file-name');
-    if (input.files && input.files[0]) {
-        fileName.textContent = '📎 ' + input.files[0].name;
-        fileName.classList.remove('hidden');
+async function handleEditReceiptUpload(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+
+    document.getElementById('edit-upload-content').classList.add('hidden');
+    document.getElementById('edit-success').classList.add('hidden');
+    document.getElementById('edit-processing').classList.remove('hidden');
+    document.getElementById('edit-parse-error').classList.add('hidden');
+
+    const formData = new FormData();
+    formData.append('receipt', file);
+    formData.append('_token', '{{ csrf_token() }}');
+
+    try {
+        const res = await fetch('{{ route("expenses.parseReceipt") }}', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+        });
+        const result = await res.json();
+        document.getElementById('edit-processing').classList.add('hidden');
+
+        if (result.success) {
+            if (result.data.title) document.getElementById('title').value = result.data.title;
+            if (result.data.category) document.getElementById('category').value = result.data.category;
+            if (result.data.amount) {
+                const amt = document.getElementById('amount');
+                amt.value = result.data.amount;
+                amt.dispatchEvent(new Event('input'));
+            }
+            if (result.temp_path) document.getElementById('edit_temp_receipt_path').value = result.temp_path;
+            document.getElementById('edit-file-name').textContent = file.name;
+            document.getElementById('edit-success').classList.remove('hidden');
+        } else {
+            document.getElementById('edit-upload-content').classList.remove('hidden');
+            document.getElementById('edit-parse-error-msg').textContent = result.message || @json(__('messages.ai_parse_failed'));
+            document.getElementById('edit-parse-error').classList.remove('hidden');
+        }
+    } catch (e) {
+        document.getElementById('edit-processing').classList.add('hidden');
+        document.getElementById('edit-upload-content').classList.remove('hidden');
+        document.getElementById('edit-parse-error-msg').textContent = @json(__('messages.ai_network_error'));
+        document.getElementById('edit-parse-error').classList.remove('hidden');
     }
 }
 </script>

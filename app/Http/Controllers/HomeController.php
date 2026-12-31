@@ -4,48 +4,79 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Expense;
-use Carbon\Carbon;
 
 class HomeController extends Controller
 {
     public function index()
     {
         $user = User::find(session('user_id'));
-        
+
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
-        // Get current month and year
-        $currentMonth = now()->month;
-        $currentYear = now()->year;
+        $categories = ['transportation', 'food', 'home_utilities', 'entertainment'];
+        $now = now();
+        $currentKey = $now->format('Y-m');
+        $startOfWindow = $now->copy()->startOfMonth()->subMonths(5);
+        $endOfWindow = $now->copy()->endOfMonth();
 
-        // Calculate budget metrics
+        // Build 6-month slots
+        $monthKeys = [];
+        $labels = [];
+        $chartSeries = array_fill_keys($categories, []);
+
+        for ($i = 5; $i >= 0; $i--) {
+            $date = $now->copy()->startOfMonth()->subMonths($i);
+            $key = $date->format('Y-m');
+            $monthKeys[] = $key;
+            $labels[] = $date->format('M Y');
+        }
+
+        $bucketTotals = [];
+        foreach ($monthKeys as $key) {
+            $bucketTotals[$key] = array_fill_keys($categories, 0);
+        }
+
+        // Single range query covers both current-month totals and the 6-month trend chart (portable across MySQL & SQLite)
+        $windowExpenses = Expense::where('user_id', $user->id)
+            ->whereBetween('expense_date', [$startOfWindow, $endOfWindow])
+            ->get(['category', 'amount', 'expense_date']);
+
+        foreach ($windowExpenses as $exp) {
+            if (!$exp->expense_date) {
+                continue;
+            }
+            $ym = $exp->expense_date->format('Y-m');
+            if (isset($bucketTotals[$ym][$exp->category])) {
+                $bucketTotals[$ym][$exp->category] += (int) $exp->amount;
+            }
+        }
+
+        foreach ($monthKeys as $key) {
+            foreach ($categories as $cat) {
+                $chartSeries[$cat][] = $bucketTotals[$key][$cat];
+            }
+        }
+
+        // Current month metrics
         $totalBudget = $user->getTotalBudget();
         $savings = $user->income * $user->savings_percentage / 100;
-
-        // Get total spent this month
-        $totalSpent = Expense::where('user_id', $user->id)
-            ->forMonth($currentMonth, $currentYear)
-            ->sum('amount');
-
+        $currentMonthTotals = $bucketTotals[$currentKey];
+        $totalSpent = array_sum($currentMonthTotals);
         $remainingBudget = $totalBudget - $totalSpent;
 
-        // Calculate category spending
         $categorySpending = [];
         $categoryBudgets = $user->getAllCategoryBudgets();
-        
-        foreach (['transportation', 'food', 'home_utilities', 'entertainment'] as $cat) {
-            $spent = Expense::where('user_id', $user->id)
-                ->forMonth($currentMonth, $currentYear)
-                ->where('category', $cat)
-                ->sum('amount');
-            
+
+        foreach ($categories as $cat) {
+            $spent = $currentMonthTotals[$cat];
+            $budget = $categoryBudgets[$cat];
             $categorySpending[$cat] = [
                 'spent' => $spent,
-                'budget' => $categoryBudgets[$cat],
-                'remaining' => $categoryBudgets[$cat] - $spent,
-                'percentage' => $categoryBudgets[$cat] > 0 ? ($spent / $categoryBudgets[$cat]) * 100 : 0,
+                'budget' => $budget,
+                'remaining' => $budget - $spent,
+                'percentage' => $budget > 0 ? ($spent / $budget) * 100 : 0,
             ];
         }
 
@@ -55,8 +86,13 @@ class HomeController extends Controller
             ->take(5)
             ->get();
 
-        // Prepare chart data - last 6 months
-        $chartData = $this->getChartData($user->id);
+        $chartData = [
+            'labels' => $labels,
+            'transportation' => $chartSeries['transportation'],
+            'food' => $chartSeries['food'],
+            'home_utilities' => $chartSeries['home_utilities'],
+            'entertainment' => $chartSeries['entertainment'],
+        ];
 
         return view('home', compact(
             'user',
@@ -68,48 +104,5 @@ class HomeController extends Controller
             'recentExpenses',
             'chartData'
         ));
-    }
-
-    private function getChartData($userId)
-    {
-        $months = [];
-        $labels = [];
-        $data = [
-            'transportation' => [],
-            'food' => [],
-            'home_utilities' => [],
-            'entertainment' => [],
-        ];
-
-        // Get last 6 months
-        for ($i = 5; $i >= 0; $i--) {
-            $date = now()->subMonths($i);
-            $months[] = [
-                'month' => $date->month,
-                'year' => $date->year,
-            ];
-            $labels[] = $date->format('M Y');
-        }
-
-        // Get spending data for each category and month
-        foreach ($months as $monthData) {
-            foreach (['transportation', 'food', 'home_utilities', 'entertainment'] as $category) {
-                $spent = Expense::where('user_id', $userId)
-                    ->whereMonth('expense_date', $monthData['month'])
-                    ->whereYear('expense_date', $monthData['year'])
-                    ->where('category', $category)
-                    ->sum('amount');
-                
-                $data[$category][] = $spent;
-            }
-        }
-
-        return [
-            'labels' => $labels,
-            'transportation' => $data['transportation'],
-            'food' => $data['food'],
-            'home_utilities' => $data['home_utilities'],
-            'entertainment' => $data['entertainment'],
-        ];
     }
 }

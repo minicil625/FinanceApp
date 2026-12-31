@@ -5,12 +5,13 @@
 
 @php
     $catStyles = [
-        'transportation' => ['bg' => 'bg-purple-500/15', 'text' => 'text-purple-500', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
-        'food'           => ['bg' => 'bg-green-500/15',  'text' => 'text-green-500',  'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
-        'home_utilities' => ['bg' => 'bg-orange-500/15', 'text' => 'text-orange-500', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-        'entertainment'  => ['bg' => 'bg-pink-500/15',   'text' => 'text-pink-500',   'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+        'transportation' => ['bg' => 'bg-purple-500/15', 'text' => 'text-[var(--cat-purple)]', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
+        'food'           => ['bg' => 'bg-green-500/15',  'text' => 'text-[var(--cat-green)]',  'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
+        'home_utilities' => ['bg' => 'bg-orange-500/15', 'text' => 'text-[var(--cat-orange)]', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+        'entertainment'  => ['bg' => 'bg-pink-500/15',   'text' => 'text-[var(--cat-pink)]',   'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
     ];
     $totalProgress = $totalBudget > 0 ? min(($totalSpent / $totalBudget) * 100, 100) : 0;
+    $hasCustomFilters = ((int) $month !== (int) now()->month) || ((int) $year !== (int) now()->year) || ($category !== 'all');
 @endphp
 
 <div class="space-y-5">
@@ -108,7 +109,7 @@
                                 </p>
                             </div>
                         </div>
-                        <span class="text-sm font-bold {{ $isOver ? 'text-red-500' : 'text-[var(--text)]' }}">
+                        <span class="text-sm font-bold {{ $isOver ? 'text-[var(--danger-text)]' : 'text-[var(--text)]' }}">
                             {{ number_format($catInfo['percentage'], 0) }}%
                         </span>
                     </div>
@@ -132,7 +133,7 @@
                     </div>
 
                     @if($catInfo['remaining'] < 0)
-                        <div class="mt-3 text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg font-medium">
+                        <div class="mt-3 text-xs text-[var(--danger-text)] bg-red-500/10 px-3 py-2 rounded-lg font-medium">
                             ⚠️ {{ __('messages.over_budget') }}: Rp {{ number_format(abs($catInfo['remaining']), 0, ',', '.') }}
                         </div>
                     @endif
@@ -141,13 +142,20 @@
         </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Filters (Auto-submit on change + Reset button) -->
     <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5">
-        <h3 class="font-semibold text-[var(--text)] mb-3">{{ __('messages.filter_expenses') }}</h3>
-        <form method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-semibold text-[var(--text)]">{{ __('messages.filter_expenses') }}</h3>
+            @if($hasCustomFilters)
+                <a href="{{ route('expenses.index') }}" class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">
+                    {{ __('messages.reset') }}
+                </a>
+            @endif
+        </div>
+        <form id="expense-filter-form" method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
                 <label for="filter-month" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.month') }}</label>
-                <select id="filter-month" name="month" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                <select id="filter-month" name="month" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     @for($m = 1; $m <= 12; $m++)
                         <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
                             {{ __('messages.month_' . $m) }}
@@ -158,7 +166,7 @@
 
             <div>
                 <label for="filter-year" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.year') }}</label>
-                <select id="filter-year" name="year" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                <select id="filter-year" name="year" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     @for($y = date('Y'); $y >= date('Y') - 5; $y--)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
@@ -167,7 +175,7 @@
 
             <div>
                 <label for="filter-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
-                <select id="filter-category" name="category" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                <select id="filter-category" name="category" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <option value="all" {{ $category === 'all' ? 'selected' : '' }}>{{ __('messages.all_categories') }}</option>
                     <option value="transportation" {{ $category === 'transportation' ? 'selected' : '' }}>{{ __('messages.category_transportation') }}</option>
                     <option value="food" {{ $category === 'food' ? 'selected' : '' }}>{{ __('messages.category_food') }}</option>
@@ -176,8 +184,8 @@
                 </select>
             </div>
 
-            <div class="flex items-end">
-                <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
                     {{ __('messages.apply_filters') }}
                 </button>
             </div>
@@ -213,7 +221,7 @@
                             {{ __('messages.category_' . $expense->category) }}
                         </span>
                         <h3 class="text-base font-semibold text-[var(--text)] mb-1">{{ $expense->title }}</h3>
-                        <p class="text-2xl font-bold text-blue-500">
+                        <p class="text-2xl font-bold text-[var(--accent-blue)]">
                             Rp {{ number_format($expense->amount, 0, ',', '.') }}
                         </p>
                         @if($expense->details)
@@ -240,7 +248,7 @@
                                 <a href="{{ route('expenses.receipt', $expense->id) }}"
                                    target="_blank"
                                    rel="noopener noreferrer"
-                                   class="text-blue-500 hover:underline font-medium">
+                                   class="text-[var(--accent-blue)] hover:underline font-medium">
                                     {{ __('messages.view') }}
                                 </a>
                             @else
@@ -265,7 +273,7 @@
                                 <button type="button"
                                         data-delete-form="delete-form-{{ $expense->id }}"
                                         data-delete-title="{{ $expense->title }}"
-                                        class="inline-flex items-center justify-center gap-1.5 bg-red-500/10 text-red-500 px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-500/20 transition-colors">
+                                        class="inline-flex items-center justify-center gap-1.5 bg-red-500/10 text-[var(--danger-text)] px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-500/20 transition-colors">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                     </svg>
@@ -300,6 +308,14 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Auto-submit filters on dropdown change
+    const filterForm = document.getElementById('expense-filter-form');
+    if (filterForm) {
+        filterForm.querySelectorAll('[data-auto-submit]').forEach(function(select) {
+            select.addEventListener('change', function() { filterForm.submit(); });
+        });
+    }
+
     const dialog = document.getElementById('delete-expense-dialog');
     const messageEl = document.getElementById('delete-dialog-message');
     const defaultMsg = @json(__('messages.confirm_delete'));
@@ -323,17 +339,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         pendingFormId = null;
     });
-
-    // Fallback for browsers without <dialog closedby="any">
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-        const outside = function(e) {
-            const r = dialog.getBoundingClientRect();
-            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-        };
-        let pressedOutside = false;
-        dialog.addEventListener('pointerdown', function(e) { pressedOutside = outside(e); });
-        dialog.addEventListener('pointerup', function(e) { if (pressedOutside && outside(e)) dialog.close(); });
-    }
 });
 </script>
 

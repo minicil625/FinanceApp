@@ -23,7 +23,7 @@ class ExpenseController extends Controller
         $user = User::find(session('user_id'));
 
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         // Get filter parameters or use current month/year
@@ -38,16 +38,19 @@ class ExpenseController extends Controller
             ->orderBy('expense_date', 'desc')
             ->get();
 
-        // Calculate spending by category for the selected month
+        // Calculate spending by category for the selected month in a single grouped query
         $categorySpending = [];
         $categoryBudgets = $user->getAllCategoryBudgets();
         $categoryPercentages = $user->getCategoryPercentages();
 
+        $monthlySums = Expense::where('user_id', $user->id)
+            ->forMonth($month, $year)
+            ->selectRaw('category, SUM(amount) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
         foreach (['transportation', 'food', 'home_utilities', 'entertainment'] as $cat) {
-            $spent = Expense::where('user_id', $user->id)
-                ->forMonth($month, $year)
-                ->where('category', $cat)
-                ->sum('amount');
+            $spent = (int) ($monthlySums[$cat] ?? 0);
 
             $categorySpending[$cat] = [
                 'spent' => $spent,
@@ -222,14 +225,42 @@ class ExpenseController extends Controller
             'category' => 'required|in:transportation,food,home_utilities,entertainment',
             'amount' => 'required|integer|min:0',
             'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
+            'temp_receipt_path' => 'nullable|string',
+            'remove_receipt' => 'nullable|boolean',
             'expense_date' => 'required|date',
         ]);
+
+        $sessionTempPath = $request->session()->pull('pending_receipt_path');
 
         if ($request->hasFile('receipt')) {
             $oldReceipt = $expense->receipt;
             $data['receipt'] = $request->file('receipt')->store('receipts', 'local');
             $this->deleteReceiptFile($oldReceipt);
+
+            if ($this->isValidTempReceiptPath($sessionTempPath)) {
+                Storage::disk('local')->delete($sessionTempPath);
+            }
+        } elseif ($request->filled('temp_receipt_path')) {
+            $requestedTempPath = $request->input('temp_receipt_path');
+
+            if (
+                is_string($sessionTempPath)
+                && hash_equals($sessionTempPath, $requestedTempPath)
+                && $this->isValidTempReceiptPath($sessionTempPath)
+                && Storage::disk('local')->exists($sessionTempPath)
+            ) {
+                $oldReceipt = $expense->receipt;
+                $newPath = 'receipts/' . basename($sessionTempPath);
+                Storage::disk('local')->move($sessionTempPath, $newPath);
+                $data['receipt'] = $newPath;
+                $this->deleteReceiptFile($oldReceipt);
+            }
+        } elseif ($request->boolean('remove_receipt') && $expense->receipt) {
+            $this->deleteReceiptFile($expense->receipt);
+            $data['receipt'] = null;
         }
+
+        unset($data['temp_receipt_path'], $data['remove_receipt']);
 
         $expense->update($data);
 

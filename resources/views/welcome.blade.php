@@ -12,6 +12,13 @@
         ['idx' => 5, 'grad' => 'from-pink-500 to-pink-600',   'icon' => 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
         ['idx' => 6, 'grad' => 'from-cyan-500 to-cyan-600',   'icon' => 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'],
     ];
+
+    $heroCategories = [
+        ['key' => 'category_food',           'tx' => 24, 'amount' => 'Rp 1.850.000', 'pct' => '35%', 'bg' => 'bg-green-500/15',  'text' => 'text-[var(--cat-green)]',  'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
+        ['key' => 'category_home_utilities', 'tx' => 5,  'amount' => 'Rp 1.500.000', 'pct' => '30%', 'bg' => 'bg-orange-500/15', 'text' => 'text-[var(--cat-orange)]', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+        ['key' => 'category_transportation', 'tx' => 14, 'amount' => 'Rp 950.000',   'pct' => '20%', 'bg' => 'bg-purple-500/15', 'text' => 'text-[var(--cat-purple)]', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
+        ['key' => 'category_entertainment',  'tx' => 6,  'amount' => 'Rp 700.000',   'pct' => '15%', 'bg' => 'bg-pink-500/15',   'text' => 'text-[var(--cat-pink)]',   'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+    ];
 @endphp
 
 <div class="space-y-14 sm:space-y-20">
@@ -23,7 +30,7 @@
 
                 <!-- Left Content -->
                 <div class="space-y-6">
-                    <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-blue-500 rounded-full text-xs sm:text-sm font-medium">
+                    <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-[var(--accent-blue)] rounded-full text-xs sm:text-sm font-semibold">
                         ✨ {{ __('messages.welcome_badge') }}
                     </div>
 
@@ -53,14 +60,14 @@
                         </a>
                     </div>
 
-                    <!-- Stats -->
+                    <!-- Stats (IDR-aligned) -->
                     <div class="flex flex-wrap gap-6 sm:gap-8 pt-6 border-t border-[var(--border)]">
                         <div>
                             <div class="text-2xl sm:text-3xl font-bold text-[var(--text)]">10K+</div>
                             <div class="text-xs sm:text-sm text-[var(--text-muted)]">{{ __('messages.stat_active_users') }}</div>
                         </div>
                         <div>
-                            <div class="text-2xl sm:text-3xl font-bold text-[var(--text)]">$2M+</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-[var(--text)]">Rp 30M+</div>
                             <div class="text-xs sm:text-sm text-[var(--text-muted)]">{{ __('messages.stat_expenses_tracked') }}</div>
                         </div>
                         <div>
@@ -70,77 +77,43 @@
                     </div>
                 </div>
 
-                <!-- Right Visual -->
+                <!-- Right Visual (Aligned with FillUp's real 4 categories & IDR currency) -->
                 <div class="relative">
                     <div class="bg-[var(--surface)] rounded-2xl shadow-xl p-6 sm:p-7 border border-[var(--border)] space-y-5">
                         <div class="flex items-center justify-between">
                             <h3 class="text-base sm:text-lg font-semibold text-[var(--text)]">{{ __('messages.monthly_overview') }}</h3>
-                            <span class="px-2.5 py-1 bg-emerald-500/15 text-emerald-500 rounded-full text-xs font-semibold">
+                            <span class="px-2.5 py-1 bg-emerald-500/15 text-[var(--success-text)] rounded-full text-xs font-semibold">
                                 +12.5%
                             </span>
                         </div>
 
                         <div class="space-y-3">
-                            <div class="flex items-center justify-between p-3.5 bg-[var(--bg)] rounded-xl border border-[var(--border)]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 bg-blue-500/15 rounded-lg flex items-center justify-center shrink-0">
-                                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                                        </svg>
+                            @foreach($heroCategories as $item)
+                                <div class="flex items-center justify-between p-3.5 bg-[var(--bg)] rounded-xl border border-[var(--border)]">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-10 h-10 {{ $item['bg'] }} rounded-lg flex items-center justify-center shrink-0">
+                                            <svg class="w-5 h-5 {{ $item['text'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"></path>
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-medium text-[var(--text)] truncate">{{ __('messages.' . $item['key']) }}</div>
+                                            <div class="text-xs text-[var(--text-muted)]">{{ $item['tx'] }} {{ __('messages.transactions') }}</div>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <div class="text-sm font-medium text-[var(--text)]">{{ __('messages.category_shopping') }}</div>
-                                        <div class="text-xs text-[var(--text-muted)]">12 {{ __('messages.transactions') }}</div>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-sm font-semibold text-[var(--text)]">$450</div>
-                                    <div class="text-xs text-[var(--text-muted)]">30%</div>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between p-3.5 bg-[var(--bg)] rounded-xl border border-[var(--border)]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 bg-green-500/15 rounded-lg flex items-center justify-center shrink-0">
-                                        <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <div class="text-sm font-medium text-[var(--text)]">{{ __('messages.category_food') }}</div>
-                                        <div class="text-xs text-[var(--text-muted)]">24 {{ __('messages.transactions') }}</div>
+                                    <div class="text-right shrink-0 pl-2">
+                                        <div class="text-sm font-semibold text-[var(--text)]">{{ $item['amount'] }}</div>
+                                        <div class="text-xs text-[var(--text-muted)]">{{ $item['pct'] }}</div>
                                     </div>
                                 </div>
-                                <div class="text-right">
-                                    <div class="text-sm font-semibold text-[var(--text)]">$320</div>
-                                    <div class="text-xs text-[var(--text-muted)]">21%</div>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between p-3.5 bg-[var(--bg)] rounded-xl border border-[var(--border)]">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 bg-purple-500/15 rounded-lg flex items-center justify-center shrink-0">
-                                        <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <div class="text-sm font-medium text-[var(--text)]">{{ __('messages.category_housing') }}</div>
-                                        <div class="text-xs text-[var(--text-muted)]">3 {{ __('messages.transactions') }}</div>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-sm font-semibold text-[var(--text)]">$1,200</div>
-                                    <div class="text-xs text-[var(--text-muted)]">49%</div>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
                     </div>
 
-                    <!-- Badge (stacked on narrow screens to prevent horizontal overflow) -->
+                    <!-- Badge (stacked cleanly on mobile) -->
                     <div class="mt-3 sm:mt-0 sm:absolute sm:-top-4 sm:-right-3 bg-gradient-to-br from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl shadow-lg inline-block">
                         <div class="text-xs font-medium text-blue-100">{{ __('messages.total_saved') }}</div>
-                        <div class="text-lg font-bold">$1,250</div>
+                        <div class="text-lg font-bold">Rp 2.000.000</div>
                     </div>
                 </div>
             </div>
@@ -150,7 +123,7 @@
     <!-- Features Section -->
     <section id="features" class="max-w-6xl mx-auto space-y-8">
         <div class="text-center">
-            <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-blue-500 rounded-full text-xs sm:text-sm font-medium mb-3">
+            <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-[var(--accent-blue)] rounded-full text-xs sm:text-sm font-semibold mb-3">
                 🚀 {{ __('messages.powerful_features') }}
             </div>
             <h2 class="text-2xl sm:text-3xl font-bold text-[var(--text)] mb-2">{{ __('messages.features_title') }}</h2>
@@ -175,7 +148,7 @@
     <!-- How It Works Section -->
     <section class="max-w-6xl mx-auto space-y-8">
         <div class="text-center">
-            <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-blue-500 rounded-full text-xs sm:text-sm font-medium mb-3">
+            <div class="inline-block px-3.5 py-1.5 bg-blue-500/15 text-[var(--accent-blue)] rounded-full text-xs sm:text-sm font-semibold mb-3">
                 📋 {{ __('messages.simple_process') }}
             </div>
             <h2 class="text-2xl sm:text-3xl font-bold text-[var(--text)] mb-2">{{ __('messages.how_it_works_title') }}</h2>

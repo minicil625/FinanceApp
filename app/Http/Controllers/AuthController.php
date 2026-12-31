@@ -53,7 +53,7 @@ class AuthController extends Controller
         $request->session()->put('user_id', $user->id);
         $request->session()->put('user_name', $user->name);
 
-        return redirect()->route('home')->with('success', 'Registration successful! Welcome to BudgetApp.');
+        return redirect()->route('home')->with('success', __('messages.auth_register_success'));
     }
 
     // handle login
@@ -71,7 +71,7 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
-            return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
+            return back()->withErrors(['email' => __('messages.auth_invalid_credentials')])->withInput();
         }
 
         // Regenerate session ID to prevent session fixation
@@ -79,7 +79,7 @@ class AuthController extends Controller
         $request->session()->put('user_id', $user->id);
         $request->session()->put('user_name', $user->name);
 
-        return redirect()->route('home')->with('success', 'Welcome back, ' . $user->name . '!');
+        return redirect()->route('home')->with('success', __('messages.auth_login_success', ['name' => $user->name]));
     }
 
     // handle logout
@@ -94,6 +94,6 @@ class AuthController extends Controller
             $request->session()->put('locale', $locale);
         }
 
-        return redirect()->route('welcome')->with('success', 'Successfully logged out. See you soon!');
+        return redirect()->route('welcome')->with('success', __('messages.auth_logout_success'));
     }
 }

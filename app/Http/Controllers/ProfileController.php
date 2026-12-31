@@ -15,7 +15,7 @@ class ProfileController extends Controller
         $user = User::find(session('user_id'));
         
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         return view('profile.edit', compact('user'));
@@ -27,7 +27,7 @@ class ProfileController extends Controller
         $user = User::find(session('user_id'));
         
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         $validator = Validator::make($request->all(), [
@@ -55,7 +55,7 @@ class ProfileController extends Controller
         $user = User::find(session('user_id'));
         
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         $validator = Validator::make($request->all(), [
@@ -80,7 +80,7 @@ class ProfileController extends Controller
         $user = User::find(session('user_id'));
         
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         $validator = Validator::make($request->all(), [
@@ -121,7 +121,7 @@ class ProfileController extends Controller
         $user = User::find(session('user_id'));
         
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please login first.');
+            return redirect()->route('login')->with('error', __('messages.auth_please_login'));
         }
 
         $validator = Validator::make($request->all(), [
