@@ -159,8 +159,7 @@ class HomeController extends Controller
     public function aiInsights(Request $request, FinancialInsightService $insightService)
     {
         $user = $request->user();
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $locale = app()->getLocale();
 
         $result = $insightService->analyzeMonth($user, $month, $year, $locale);

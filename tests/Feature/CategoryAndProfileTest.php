@@ -116,6 +116,7 @@ test('user cannot delete their last remaining category and cannot delete another
 
 test('user can update personal info, financial settings, and password', function () {
     $user = makeProfileUser('update@example.com');
+    $user->forceFill(['email_verified_at' => now()])->save();
 
     $this->actingAs($user)
         ->post(route('profile.update.personal'), [
@@ -126,6 +127,7 @@ test('user can update personal info, financial settings, and password', function
 
     expect($user->fresh()->name)->toBe('Updated Name');
     expect($user->fresh()->email)->toBe('updated@example.com');
+    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
 
     $this->actingAs($user)
         ->post(route('profile.update.financial'), [

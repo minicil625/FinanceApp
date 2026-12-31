@@ -37,6 +37,11 @@ class ProfileController extends Controller
 
         $user->name = $request->name;
         $user->email = $request->email;
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
         $user->save();
 
         return redirect()->route('profile.edit')->with('success', __('messages.profile_updated_success'));

@@ -19,8 +19,7 @@ class WalletController extends Controller
         $user = $request->user();
         $wallets = $user->ensureDefaultWallets();
 
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
 
         $totalBalance = (int) $wallets->sum('balance');
         $monthlyIncome = (int) $user->incomes()->forMonth($month, $year)->sum('amount');
@@ -60,7 +59,7 @@ class WalletController extends Controller
         $user = $request->user();
         $existing = $user->ensureDefaultWallets();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('walletCreate', [
             'name' => 'required|string|max:80',
             'type' => ['required', Rule::in(Wallet::TYPES)],
             'balance' => 'required|integer',
@@ -82,7 +81,7 @@ class WalletController extends Controller
     {
         Gate::authorize('update', $wallet);
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('walletEdit', [
             'name' => 'required|string|max:80',
             'type' => ['required', Rule::in(Wallet::TYPES)],
             'balance' => 'required|integer',
@@ -126,7 +125,7 @@ class WalletController extends Controller
         $user = $request->user();
         $user->ensureDefaultWallets();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('incomeCreate', [
             'source' => 'required|string|max:120',
             'amount' => 'required|integer|min:1',
             'wallet_id' => [
@@ -179,7 +178,7 @@ class WalletController extends Controller
         $user = $request->user();
         $user->ensureDefaultWallets();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('transferCreate', [
             'from_wallet_id' => [
                 'required',
                 'integer',

@@ -88,12 +88,12 @@
                                     {{ $bill->is_active ? __('messages.pause') : __('messages.resume') }}
                                 </button>
                             </form>
-                            <form action="{{ route('planning.recurring.destroy', $bill) }}" method="POST" class="ml-auto">
-                                @csrf
-                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-500/10 text-[var(--danger-text)] text-xs font-semibold hover:bg-red-500/20">
-                                    {{ __('messages.delete') }}
-                                </button>
-                            </form>
+                            <button type="button"
+                                    data-confirm-delete-url="{{ route('planning.recurring.destroy', $bill) }}"
+                                    data-confirm-delete-name="{{ $bill->title }}"
+                                    class="ml-auto px-3 py-1.5 rounded-lg bg-red-500/10 text-[var(--danger-text)] text-xs font-semibold hover:bg-red-500/20">
+                                {{ __('messages.delete') }}
+                            </button>
                         </div>
                     </div>
                 @endforeach
@@ -109,29 +109,29 @@
                     <label for="rec-title" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.title') }}</label>
                     <input id="rec-title" type="text" name="title" value="{{ old('title') }}" required maxlength="120"
                            placeholder="Netflix, IndiHome, Kos..."
-                           @error('title') aria-invalid="true" aria-describedby="err-rec-title" @enderror
+                           @error('title', 'recurringCreate') aria-invalid="true" aria-describedby="err-rec-title" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('title')<p id="err-rec-title" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('title', 'recurringCreate')<p id="err-rec-title" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-amount" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.amount') }} (Rp)</label>
                     <input id="rec-amount" type="number" name="amount" inputmode="numeric" min="1" value="{{ old('amount') }}" required
                            data-rp-target="rec-rp-hint" placeholder="0"
-                           @error('amount') aria-invalid="true" aria-describedby="err-rec-amount" @enderror
+                           @error('amount', 'recurringCreate') aria-invalid="true" aria-describedby="err-rec-amount" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <p id="rec-rp-hint" class="text-xs font-semibold text-[var(--accent-blue)] mt-1 hidden" aria-live="polite"></p>
-                    @error('amount')<p id="err-rec-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('amount', 'recurringCreate')<p id="err-rec-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
                     <select id="rec-category" name="category_id" required
-                            @error('category_id') aria-invalid="true" aria-describedby="err-rec-category" @enderror
+                            @error('category_id', 'recurringCreate') aria-invalid="true" aria-describedby="err-rec-category" @enderror
                             class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ (string) old('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ $cat->displayName() }}</option>
                         @endforeach
                     </select>
-                    @error('category_id')<p id="err-rec-category" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('category_id', 'recurringCreate')<p id="err-rec-category" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-wallet" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.wallet_optional') }}</label>
@@ -145,20 +145,20 @@
                 <div>
                     <label for="rec-freq" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.frequency') }}</label>
                     <select id="rec-freq" name="frequency"
-                            @error('frequency') aria-invalid="true" aria-describedby="err-rec-freq" @enderror
+                            @error('frequency', 'recurringCreate') aria-invalid="true" aria-describedby="err-rec-freq" @enderror
                             class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach(\App\Models\RecurringExpense::FREQUENCIES as $freq)
                             <option value="{{ $freq }}" {{ old('frequency', 'monthly') === $freq ? 'selected' : '' }}>{{ __('messages.freq_' . $freq) }}</option>
                         @endforeach
                     </select>
-                    @error('frequency')<p id="err-rec-freq" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('frequency', 'recurringCreate')<p id="err-rec-freq" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-due" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.next_due_date') }}</label>
                     <input id="rec-due" type="date" name="next_due_date" value="{{ old('next_due_date', now()->format('Y-m-d')) }}" required
-                           @error('next_due_date') aria-invalid="true" aria-describedby="err-rec-due" @enderror
+                           @error('next_due_date', 'recurringCreate') aria-invalid="true" aria-describedby="err-rec-due" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('next_due_date')<p id="err-rec-due" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('next_due_date', 'recurringCreate')<p id="err-rec-due" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
@@ -224,12 +224,14 @@
                             </button>
                         </form>
 
-                        <form action="{{ route('planning.goals.destroy', $goal) }}" method="POST" class="text-right">
-                            @csrf
-                            <button type="submit" class="text-xs font-medium text-[var(--danger-text)] hover:underline">
+                        <div class="text-right">
+                            <button type="button"
+                                    data-confirm-delete-url="{{ route('planning.goals.destroy', $goal) }}"
+                                    data-confirm-delete-name="{{ $goal->name }}"
+                                    class="text-xs font-medium text-[var(--danger-text)] hover:underline">
                                 {{ __('messages.delete') }}
                             </button>
-                        </form>
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -244,32 +246,32 @@
                     <label for="goal-name" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.goal_name') }}</label>
                     <input id="goal-name" type="text" name="name" value="{{ old('name') }}" required maxlength="120"
                            placeholder="{{ __('messages.goal_name_placeholder') }}"
-                           @error('name') aria-invalid="true" aria-describedby="err-goal-name" @enderror
+                           @error('name', 'goalCreate') aria-invalid="true" aria-describedby="err-goal-name" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('name')<p id="err-goal-name" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('name', 'goalCreate')<p id="err-goal-name" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-target" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.target_amount') }} (Rp)</label>
                     <input id="goal-target" type="number" name="target_amount" inputmode="numeric" min="1" value="{{ old('target_amount') }}" required
                            data-rp-target="goal-target-rp" placeholder="0"
-                           @error('target_amount') aria-invalid="true" aria-describedby="err-goal-target" @enderror
+                           @error('target_amount', 'goalCreate') aria-invalid="true" aria-describedby="err-goal-target" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <p id="goal-target-rp" class="text-xs font-semibold text-[var(--success-text)] mt-1 hidden" aria-live="polite"></p>
-                    @error('target_amount')<p id="err-goal-target" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('target_amount', 'goalCreate')<p id="err-goal-target" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-current" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.current_saved') }} (Rp)</label>
                     <input id="goal-current" type="number" name="current_amount" inputmode="numeric" min="0" value="{{ old('current_amount', 0) }}"
-                           @error('current_amount') aria-invalid="true" aria-describedby="err-goal-current" @enderror
+                           @error('current_amount', 'goalCreate') aria-invalid="true" aria-describedby="err-goal-current" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('current_amount')<p id="err-goal-current" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('current_amount', 'goalCreate')<p id="err-goal-current" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-date" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.target_date_optional') }}</label>
                     <input id="goal-date" type="date" name="target_date" value="{{ old('target_date') }}"
-                           @error('target_date') aria-invalid="true" aria-describedby="err-goal-date" @enderror
+                           @error('target_date', 'goalCreate') aria-invalid="true" aria-describedby="err-goal-date" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('target_date')<p id="err-goal-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('target_date', 'goalCreate')<p id="err-goal-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-color" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category_color') }}</label>
@@ -289,5 +291,43 @@
     </section>
 
 </div>
+
+<!-- Native Delete Confirmation Dialog -->
+<dialog id="planning-delete-dialog"
+        closedby="any"
+        aria-labelledby="planning-delete-title"
+        class="rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-2xl p-6 max-w-sm w-[calc(100%-2rem)]">
+    <h2 id="planning-delete-title" class="text-lg font-bold mb-2">{{ __('messages.delete') }}</h2>
+    <p id="planning-delete-message" class="text-sm text-[var(--text-muted)] mb-6"></p>
+    <form id="planning-delete-form" method="POST" action="" class="flex gap-3 justify-end">
+        @csrf
+        <button type="button" onclick="document.getElementById('planning-delete-dialog').close()"
+                class="px-4 py-2 rounded-xl bg-[var(--surface-muted)] text-[var(--text)] text-sm font-medium hover:opacity-85">
+            {{ __('messages.cancel') }}
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+            {{ __('messages.delete') }}
+        </button>
+    </form>
+</dialog>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const delDialog = document.getElementById('planning-delete-dialog');
+    const delForm = document.getElementById('planning-delete-form');
+    const delMsg = document.getElementById('planning-delete-message');
+    const deleteVerb = @json(__('messages.delete'));
+    if (delDialog && delForm) {
+        document.querySelectorAll('[data-confirm-delete-url]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                delForm.action = this.dataset.confirmDeleteUrl;
+                const name = this.dataset.confirmDeleteName || '';
+                delMsg.textContent = name ? deleteVerb + ' "' + name + '"?' : deleteVerb + '?';
+                delDialog.showModal();
+            });
+        });
+    }
+});
+</script>
 
 @endsection

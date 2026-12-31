@@ -264,10 +264,19 @@
                     type="submit"
                     id="submit-btn"
                     class="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3.5 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-colors shadow-md inline-flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>{{ __('messages.save') }}</span>
+                    <span id="submit-btn-idle" class="inline-flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <span>{{ __('messages.save') }}</span>
+                    </span>
+                    <span id="submit-btn-loading" class="hidden items-center gap-2">
+                        <svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>{{ __('messages.saving') }}</span>
+                    </span>
                 </button>
 
                 <a href="{{ route('expenses.index') }}"
@@ -363,7 +372,6 @@ async function handleReceiptUpload(input) {
             showUploadState();
         }
     } catch (error) {
-        console.error('Upload error:', error);
         showErrorState(aiNetworkErrorText);
         showUploadState();
     }
@@ -409,8 +417,14 @@ function resetUpload() {
 
 document.getElementById('expense-form').addEventListener('submit', function() {
     const submitBtn = document.getElementById('submit-btn');
+    const idle = document.getElementById('submit-btn-idle');
+    const loading = document.getElementById('submit-btn-loading');
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="ml-2">' + savingText + '</span>';
+    if (idle) idle.classList.add('hidden');
+    if (loading) {
+        loading.classList.remove('hidden');
+        loading.classList.add('inline-flex');
+    }
 });
 </script>
 

@@ -63,8 +63,7 @@ class FinanceApiController extends Controller
         $categories = $user->ensureDefaultCategories();
         $wallets = $user->ensureDefaultWallets();
 
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $prevDate = now()->setDate($year, $month, 1)->subMonth();
 
         $totalSpent = (int) Expense::where('user_id', $user->id)->forMonth($month, $year)->sum('amount');
@@ -89,8 +88,7 @@ class FinanceApiController extends Controller
     public function expenses(Request $request)
     {
         $user = $request->user();
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
 
         $expenses = Expense::with(['categoryModel', 'wallet'])
             ->where('user_id', $user->id)
@@ -199,8 +197,7 @@ class FinanceApiController extends Controller
 
     public function insights(Request $request, FinancialInsightService $insightService)
     {
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $locale = (string) $request->input('locale', app()->getLocale());
 
         return response()->json([

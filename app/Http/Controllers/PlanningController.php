@@ -58,7 +58,7 @@ class PlanningController extends Controller
         $user = $request->user();
         $user->ensureDefaultCategories();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('recurringCreate', [
             'title' => 'required|string|max:120',
             'details' => 'nullable|string|max:500',
             'amount' => 'required|integer|min:1',
@@ -123,7 +123,7 @@ class PlanningController extends Controller
     {
         $user = $request->user();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('goalCreate', [
             'name' => 'required|string|max:120',
             'target_amount' => 'required|integer|min:1',
             'current_amount' => 'nullable|integer|min:0',
@@ -150,7 +150,7 @@ class PlanningController extends Controller
 
         $user = $request->user();
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('goalContribute', [
             'amount' => 'required|integer|min:1',
             'action' => ['required', Rule::in(['deposit', 'withdraw'])],
             'wallet_id' => [

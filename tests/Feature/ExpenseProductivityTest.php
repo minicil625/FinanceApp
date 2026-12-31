@@ -120,3 +120,37 @@ test('expense create, update, and delete synchronize linked wallet balance atomi
 
     expect($wallet->fresh()->balance)->toBe(500000);
 });
+
+test('forMonth range scope includes boundary dates and malformed month/year params clamp cleanly', function () {
+    $user = createProdUser();
+    $food = $user->categories()->where('slug', 'food')->firstOrFail();
+
+    Expense::create([
+        'user_id' => $user->id,
+        'category_id' => $food->id,
+        'category' => $food->slug,
+        'title' => 'New Years Eve Dinner',
+        'amount' => 120000,
+        'expense_date' => '2026-12-31 23:30:00',
+    ]);
+
+    Expense::create([
+        'user_id' => $user->id,
+        'category_id' => $food->id,
+        'category' => $food->slug,
+        'title' => 'Next Year Coffee',
+        'amount' => 40000,
+        'expense_date' => '2027-01-01 08:00:00',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('expenses.index', ['month' => 12, 'year' => 2026]))
+        ->assertOk()
+        ->assertSee('New Years Eve Dinner')
+        ->assertDontSee('Next Year Coffee');
+
+    $this->actingAs($user)
+        ->get(route('expenses.index', ['month' => 99, 'year' => 1900]))
+        ->assertOk()
+        ->assertDontSee('messages.month_99');
+});

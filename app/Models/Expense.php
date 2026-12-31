@@ -49,12 +49,16 @@ class Expense extends Model
     }
 
     /**
-     * Scope to filter by month and year
+     * Scope to filter by month and year using an index-friendly date range.
      */
     public function scopeForMonth($query, $month, $year)
     {
-        return $query->whereMonth('expense_date', $month)
-                     ->whereYear('expense_date', $year);
+        $m = max(1, min(12, (int) $month));
+        $y = max(2000, min(2100, (int) $year));
+        $start = \Carbon\Carbon::create($y, $m, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+
+        return $query->whereBetween('expense_date', [$start->toDateString(), $end->toDateTimeString()]);
     }
 
     /**

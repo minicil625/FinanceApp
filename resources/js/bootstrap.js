@@ -1,4 +1,1 @@
-import axios from 'axios';
-window.axios = axios;
-
-window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+// FillUp uses native fetch() across all views; unused axios scaffolding removed to keep the JS bundle minimal.

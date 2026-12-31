@@ -28,8 +28,7 @@ class ExpenseController extends Controller
         $categories = $user->ensureDefaultCategories();
         $wallets = $user->ensureDefaultWallets();
 
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $category = $request->input('category', 'all');
         $walletFilter = $request->input('wallet', 'all');
         $search = trim((string) $request->input('search', ''));
@@ -97,8 +96,7 @@ class ExpenseController extends Controller
     public function exportCsv(Request $request)
     {
         $user = $request->user();
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $category = $request->input('category', 'all');
         $walletFilter = $request->input('wallet', 'all');
         $search = trim((string) $request->input('search', ''));
@@ -137,8 +135,7 @@ class ExpenseController extends Controller
         $user = $request->user();
         $categories = $user->ensureDefaultCategories();
 
-        $month = (int) $request->input('month', now()->month);
-        $year = (int) $request->input('year', now()->year);
+        [$month, $year] = $this->resolveMonthYear($request);
         $category = $request->input('category', 'all');
         $walletFilter = $request->input('wallet', 'all');
         $search = trim((string) $request->input('search', ''));

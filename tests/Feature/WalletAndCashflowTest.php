@@ -59,13 +59,19 @@ test('user can manage wallets, log real income, and transfer funds atomically', 
     expect($mainWallet->fresh()->balance)->toBe(5000000);
     expect($gopay->fresh()->balance)->toBe(1250000);
 
-    // Reject transfer to the same wallet
+    // Reject transfer to the same wallet (isolated inside transferCreate error bag)
     $this->actingAs($user)->post(route('transfers.store'), [
         'from_wallet_id' => $mainWallet->id,
         'to_wallet_id' => $mainWallet->id,
         'amount' => 50000,
         'transfer_date' => '2026-12-05',
-    ])->assertSessionHasErrors('to_wallet_id');
+    ])->assertSessionHasErrors('to_wallet_id', null, 'transferCreate');
+
+    // Out-of-range month/year query params clamp safely instead of rendering broken labels
+    $this->actingAs($user)
+        ->get(route('wallets.index', ['month' => 99, 'year' => 9999]))
+        ->assertOk()
+        ->assertDontSee('messages.month_99');
 
     // Deleting income reverses wallet balance (-5,000,000 -> 0)
     $income = Income::where('source', 'Monthly Salary')->firstOrFail();

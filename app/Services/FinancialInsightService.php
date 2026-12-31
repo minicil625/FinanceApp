@@ -17,6 +17,8 @@ class FinancialInsightService
      */
     public function analyzeMonth(User $user, int $month, int $year, string $locale = 'en'): array
     {
+        $month = max(1, min(12, $month));
+        $year = max(2000, min(2100, $year));
         $locale = in_array($locale, ['en', 'id'], true) ? $locale : 'en';
         $metrics = $this->buildMetrics($user, $month, $year);
 

@@ -36,7 +36,11 @@ class Income extends Model
 
     public function scopeForMonth($query, int $month, int $year)
     {
-        return $query->whereMonth('income_date', $month)
-                     ->whereYear('income_date', $year);
+        $m = max(1, min(12, $month));
+        $y = max(2000, min(2100, $year));
+        $start = \Carbon\Carbon::create($y, $m, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+
+        return $query->whereBetween('income_date', [$start->toDateString(), $end->toDateTimeString()]);
     }
 }

@@ -84,15 +84,15 @@
                                 </svg>
                             </button>
                             @if($wallets->count() > 1)
-                                <form action="{{ route('wallets.destroy', $wallet) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" aria-label="{{ __('messages.delete') }} {{ $wallet->name }}"
-                                            class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-text)] hover:bg-red-500/10">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                        </svg>
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        data-confirm-delete-url="{{ route('wallets.destroy', $wallet) }}"
+                                        data-confirm-delete-name="{{ $wallet->name }}"
+                                        aria-label="{{ __('messages.delete') }} {{ $wallet->name }}"
+                                        class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-text)] hover:bg-red-500/10">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
                             @endif
                         </div>
                     </div>
@@ -113,27 +113,27 @@
                     <label for="wallet-name" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.wallet_name') }}</label>
                     <input id="wallet-name" type="text" name="name" value="{{ old('name') }}" required maxlength="80"
                            placeholder="{{ __('messages.wallet_name_placeholder') }}"
-                           @error('name') aria-invalid="true" aria-describedby="err-wallet-name" @enderror
+                           @error('name', 'walletCreate') aria-invalid="true" aria-describedby="err-wallet-name" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('name')<p id="err-wallet-name" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('name', 'walletCreate')<p id="err-wallet-name" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="wallet-type" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.wallet_type') }}</label>
                     <select id="wallet-type" name="type"
-                            @error('type') aria-invalid="true" aria-describedby="err-wallet-type" @enderror
+                            @error('type', 'walletCreate') aria-invalid="true" aria-describedby="err-wallet-type" @enderror
                             class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach(\App\Models\Wallet::TYPES as $wType)
                             <option value="{{ $wType }}" {{ old('type') === $wType ? 'selected' : '' }}>{{ __('messages.wallet_type_' . $wType) }}</option>
                         @endforeach
                     </select>
-                    @error('type')<p id="err-wallet-type" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('type', 'walletCreate')<p id="err-wallet-type" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="wallet-balance" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.initial_balance') }} (Rp)</label>
                     <input id="wallet-balance" type="number" name="balance" inputmode="numeric" value="{{ old('balance', 0) }}" required
-                           @error('balance') aria-invalid="true" aria-describedby="err-wallet-balance" @enderror
+                           @error('balance', 'walletCreate') aria-invalid="true" aria-describedby="err-wallet-balance" @enderror
                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @error('balance')<p id="err-wallet-balance" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                    @error('balance', 'walletCreate')<p id="err-wallet-balance" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="wallet-color" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category_color') }}</label>
@@ -165,18 +165,18 @@
                         <label for="income-source" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.income_source') }}</label>
                         <input id="income-source" type="text" name="source" value="{{ old('source') }}" required maxlength="120"
                                placeholder="{{ __('messages.income_source_placeholder') }}"
-                               @error('source') aria-invalid="true" aria-describedby="err-income-source" @enderror
+                               @error('source', 'incomeCreate') aria-invalid="true" aria-describedby="err-income-source" @enderror
                                class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                        @error('source')<p id="err-income-source" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('source', 'incomeCreate')<p id="err-income-source" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="income-amount" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.amount') }} (Rp)</label>
                         <input id="income-amount" type="number" name="amount" inputmode="numeric" min="1" value="{{ old('amount') }}" required
                                data-rp-target="income-add-rp-hint" placeholder="0"
-                               @error('amount') aria-invalid="true" aria-describedby="err-income-amount" @enderror
+                               @error('amount', 'incomeCreate') aria-invalid="true" aria-describedby="err-income-amount" @enderror
                                class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         <p id="income-add-rp-hint" class="text-xs font-semibold text-[var(--success-text)] mt-1 hidden" aria-live="polite"></p>
-                        @error('amount')<p id="err-income-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('amount', 'incomeCreate')<p id="err-income-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3">
@@ -191,9 +191,9 @@
                     <div>
                         <label for="income-date" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.income_date') }}</label>
                         <input id="income-date" type="date" name="income_date" value="{{ old('income_date', now()->format('Y-m-d')) }}" required
-                               @error('income_date') aria-invalid="true" aria-describedby="err-income-date" @enderror
+                               @error('income_date', 'incomeCreate') aria-invalid="true" aria-describedby="err-income-date" @enderror
                                class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                        @error('income_date')<p id="err-income-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('income_date', 'incomeCreate')<p id="err-income-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <div>
@@ -218,14 +218,15 @@
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             <span class="text-sm font-bold text-[var(--success-text)]">+Rp {{ number_format($income->amount, 0, ',', '.') }}</span>
-                            <form action="{{ route('incomes.destroy', $income) }}" method="POST">
-                                @csrf
-                                <button type="submit" aria-label="{{ __('messages.delete') }}" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-text)]">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                    </svg>
-                                </button>
-                            </form>
+                            <button type="button"
+                                    data-confirm-delete-url="{{ route('incomes.destroy', $income) }}"
+                                    data-confirm-delete-name="{{ $income->source }}"
+                                    aria-label="{{ __('messages.delete') }} {{ $income->source }}"
+                                    class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-text)]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 @empty
@@ -244,24 +245,24 @@
                     <div>
                         <label for="transfer-from" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.from_wallet') }}</label>
                         <select id="transfer-from" name="from_wallet_id" required
-                                @error('from_wallet_id') aria-invalid="true" aria-describedby="err-transfer-from" @enderror
+                                @error('from_wallet_id', 'transferCreate') aria-invalid="true" aria-describedby="err-transfer-from" @enderror
                                 class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                             @foreach($wallets as $wallet)
                                 <option value="{{ $wallet->id }}">{{ $wallet->name }}</option>
                             @endforeach
                         </select>
-                        @error('from_wallet_id')<p id="err-transfer-from" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('from_wallet_id', 'transferCreate')<p id="err-transfer-from" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="transfer-to" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.to_wallet') }}</label>
                         <select id="transfer-to" name="to_wallet_id" required
-                                @error('to_wallet_id') aria-invalid="true" aria-describedby="err-transfer-to" @enderror
+                                @error('to_wallet_id', 'transferCreate') aria-invalid="true" aria-describedby="err-transfer-to" @enderror
                                 class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                             @foreach($wallets as $index => $wallet)
                                 <option value="{{ $wallet->id }}" {{ $index === 1 ? 'selected' : '' }}>{{ $wallet->name }}</option>
                             @endforeach
                         </select>
-                        @error('to_wallet_id')<p id="err-transfer-to" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('to_wallet_id', 'transferCreate')<p id="err-transfer-to" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3">
@@ -269,15 +270,17 @@
                         <label for="transfer-amount" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.amount') }} (Rp)</label>
                         <input id="transfer-amount" type="number" name="amount" inputmode="numeric" min="1" required
                                data-rp-target="transfer-rp-hint" placeholder="0"
+                               @error('amount', 'transferCreate') aria-invalid="true" aria-describedby="err-transfer-amount" @enderror
                                class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         <p id="transfer-rp-hint" class="text-xs font-semibold text-[var(--accent-blue)] mt-1 hidden" aria-live="polite"></p>
+                        @error('amount', 'transferCreate')<p id="err-transfer-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="transfer-date" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.transfer_date') }}</label>
                         <input id="transfer-date" type="date" name="transfer_date" value="{{ old('transfer_date', now()->format('Y-m-d')) }}" required
-                               @error('transfer_date') aria-invalid="true" aria-describedby="err-transfer-date" @enderror
+                               @error('transfer_date', 'transferCreate') aria-invalid="true" aria-describedby="err-transfer-date" @enderror
                                class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                        @error('transfer_date')<p id="err-transfer-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
+                        @error('transfer_date', 'transferCreate')<p id="err-transfer-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <div>
@@ -359,19 +362,53 @@
     </form>
 </dialog>
 
+<!-- Native Delete Confirmation Dialog -->
+<dialog id="wallet-delete-dialog"
+        closedby="any"
+        aria-labelledby="wallet-delete-title"
+        class="rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-2xl p-6 max-w-sm w-[calc(100%-2rem)]">
+    <h2 id="wallet-delete-title" class="text-lg font-bold mb-2">{{ __('messages.delete') }}</h2>
+    <p id="wallet-delete-message" class="text-sm text-[var(--text-muted)] mb-6"></p>
+    <form id="wallet-delete-form" method="POST" action="" class="flex gap-3 justify-end">
+        @csrf
+        <button type="button" onclick="document.getElementById('wallet-delete-dialog').close()"
+                class="px-4 py-2 rounded-xl bg-[var(--surface-muted)] text-[var(--text)] text-sm font-medium hover:opacity-85">
+            {{ __('messages.cancel') }}
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+            {{ __('messages.delete') }}
+        </button>
+    </form>
+</dialog>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const dialog = document.getElementById('edit-wallet-dialog');
-    const form = document.getElementById('edit-wallet-form');
-    if (dialog && form) {
+    const editDialog = document.getElementById('edit-wallet-dialog');
+    const editForm = document.getElementById('edit-wallet-form');
+    if (editDialog && editForm) {
         document.querySelectorAll('[data-edit-wallet-url]').forEach(function(btn) {
             btn.addEventListener('click', function() {
-                form.action = this.dataset.editWalletUrl;
+                editForm.action = this.dataset.editWalletUrl;
                 document.getElementById('edit-wallet-name').value = this.dataset.editWalletName || '';
                 document.getElementById('edit-wallet-type').value = this.dataset.editWalletType || 'cash';
                 document.getElementById('edit-wallet-balance').value = this.dataset.editWalletBalance || '0';
                 document.getElementById('edit-wallet-color').value = this.dataset.editWalletColor || 'blue';
-                dialog.showModal();
+                editDialog.showModal();
+            });
+        });
+    }
+
+    const delDialog = document.getElementById('wallet-delete-dialog');
+    const delForm = document.getElementById('wallet-delete-form');
+    const delMsg = document.getElementById('wallet-delete-message');
+    const deleteVerb = @json(__('messages.delete'));
+    if (delDialog && delForm) {
+        document.querySelectorAll('[data-confirm-delete-url]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                delForm.action = this.dataset.confirmDeleteUrl;
+                const name = this.dataset.confirmDeleteName || '';
+                delMsg.textContent = name ? deleteVerb + ' "' + name + '"?' : deleteVerb + '?';
+                delDialog.showModal();
             });
         });
     }
