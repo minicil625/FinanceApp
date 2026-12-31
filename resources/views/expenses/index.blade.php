@@ -1,14 +1,25 @@
 @extends('layouts.app')
+@section('title', __('messages.my_expenses'))
 
 @section('content')
 
-<div class="max-w-7xl mx-auto space-y-6">
+@php
+    $catStyles = [
+        'transportation' => ['bg' => 'bg-purple-500/15', 'text' => 'text-purple-500', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
+        'food'           => ['bg' => 'bg-green-500/15',  'text' => 'text-green-500',  'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
+        'home_utilities' => ['bg' => 'bg-orange-500/15', 'text' => 'text-orange-500', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+        'entertainment'  => ['bg' => 'bg-pink-500/15',   'text' => 'text-pink-500',   'icon' => 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+    ];
+    $totalProgress = $totalBudget > 0 ? min(($totalSpent / $totalBudget) * 100, 100) : 0;
+@endphp
+
+<div class="space-y-5">
 
     <!-- Back Button -->
-    <div class="mt-0">
-        <a href="/home" 
-           class="inline-flex items-center space-x-2 text-slate-600 hover:text-slate-900 font-medium group">
-            <svg class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div>
+        <a href="{{ route('home') }}"
+           class="inline-flex items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text)] font-medium text-sm group">
+            <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
             <span>{{ __('messages.back_to_home') }}</span>
@@ -16,18 +27,18 @@
     </div>
 
     <!-- Header Section -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-3xl font-bold text-slate-900 mb-2">
+                <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text)] mb-1">
                     {{ __('messages.my_expenses') }}
                 </h1>
-                <p class="text-slate-600">{{ __('messages.manage_track_expenses') }}</p>
+                <p class="text-sm text-[var(--text-muted)]">{{ __('messages.manage_track_expenses') }}</p>
             </div>
 
-            <a href="{{ route('expenses.create') }}" 
-               class="group inline-flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-all duration-300 shadow-lg hover:shadow-xl hover:shadow-blue-500/30 transform hover:-translate-y-1">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <a href="{{ route('expenses.create') }}"
+               class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-5 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-colors shadow-md">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                 </svg>
                 <span>{{ __('messages.add_expense') }}</span>
@@ -36,38 +47,34 @@
     </div>
 
     <!-- Budget Overview Cards -->
-    <div class="grid md:grid-cols-2 gap-6">
+    <div class="grid md:grid-cols-2 gap-4 sm:gap-6">
         <!-- Total Budget Card -->
-        <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-xl p-8 text-white">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                    </svg>
-                </div>
-                <span class="text-sm font-medium bg-white/20 px-3 py-1 rounded-full">{{ __('messages.monthly') }}</span>
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold bg-white/20 px-3 py-1 rounded-full">{{ __('messages.monthly') }}</span>
+                <span class="text-xs text-blue-100">{{ __('messages.month_' . $month) }} {{ $year }}</span>
             </div>
-            <h3 class="text-lg font-medium mb-2">{{ __('messages.total_budget') }}</h3>
+            <h3 class="text-base font-medium mb-1">{{ __('messages.total_budget') }}</h3>
             <p class="text-3xl font-bold mb-4">Rp {{ number_format($totalBudget, 0, ',', '.') }}</p>
-            <div class="flex items-center justify-between text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-50">
                 <span>{{ __('messages.spent') }}: Rp {{ number_format($totalSpent, 0, ',', '.') }}</span>
                 <span>{{ __('messages.remaining') }}: Rp {{ number_format($totalRemaining, 0, ',', '.') }}</span>
             </div>
         </div>
 
         <!-- Monthly Progress Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-            <h3 class="text-lg font-semibold text-slate-900 mb-6">{{ __('messages.spending_progress') }}</h3>
+        <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 flex flex-col justify-center">
+            <h3 class="text-base font-semibold text-[var(--text)] mb-4">{{ __('messages.spending_progress') }}</h3>
             <div class="space-y-2">
-                <div class="flex justify-between text-sm text-slate-600 mb-2">
+                <div class="flex justify-between text-sm text-[var(--text-muted)]">
                     <span>{{ __('messages.total_spent') }}</span>
-                    <span class="font-semibold">{{ $totalBudget > 0 ? number_format(($totalSpent / $totalBudget) * 100, 1) : 0 }}%</span>
+                    <span class="font-semibold text-[var(--text)]">{{ $totalBudget > 0 ? number_format(($totalSpent / $totalBudget) * 100, 1) : 0 }}%</span>
                 </div>
-                <div class="w-full bg-slate-200 rounded-full h-4">
-                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-4 rounded-full transition-all duration-500" 
-                         style="width: {{ $totalBudget > 0 ? min(($totalSpent / $totalBudget) * 100, 100) : 0 }}%"></div>
+                <div class="w-full bg-[var(--surface-muted)] rounded-full h-3.5 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3.5 rounded-full transition-all duration-300"
+                         style="width: {{ $totalProgress }}%"></div>
                 </div>
-                <div class="flex justify-between text-xs text-slate-500 mt-2">
+                <div class="flex justify-between text-xs text-[var(--text-muted)]">
                     <span>Rp 0</span>
                     <span>Rp {{ number_format($totalBudget, 0, ',', '.') }}</span>
                 </div>
@@ -76,88 +83,71 @@
     </div>
 
     <!-- Category Budget Cards -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        <h2 class="text-2xl font-bold text-slate-900 mb-6">{{ __('messages.category_budgets') }}</h2>
-        
-        <div class="grid md:grid-cols-2 gap-6">
+    <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-7">
+        <h2 class="text-xl font-bold text-[var(--text)] mb-4">{{ __('messages.category_budgets') }}</h2>
+
+        <div class="grid md:grid-cols-2 gap-4">
             @foreach(['transportation', 'food', 'home_utilities', 'entertainment'] as $cat)
-            <div class="bg-slate-50 rounded-xl p-6 border border-slate-200">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 rounded-lg flex items-center justify-center
-                            {{ $cat === 'transportation' ? 'bg-purple-100' : '' }}
-                            {{ $cat === 'food' ? 'bg-green-100' : '' }}
-                            {{ $cat === 'home_utilities' ? 'bg-orange-100' : '' }}
-                            {{ $cat === 'entertainment' ? 'bg-pink-100' : '' }}">
-                            @if($cat === 'transportation')
-                                <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                @php
+                    $style = $catStyles[$cat];
+                    $catInfo = $categorySpending[$cat];
+                    $isOver = $catInfo['percentage'] > 100;
+                @endphp
+                <div class="bg-[var(--bg)] rounded-xl p-4 sm:p-5 border border-[var(--border)]">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 {{ $style['bg'] }}">
+                                <svg class="w-5 h-5 {{ $style['text'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $style['icon'] }}"></path>
                                 </svg>
-                            @elseif($cat === 'food')
-                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                </svg>
-                            @elseif($cat === 'home_utilities')
-                                <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-                                </svg>
-                            @else
-                                <svg class="w-5 h-5 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            @endif
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-[var(--text)] text-sm sm:text-base">{{ __('messages.category_' . $cat) }}</h3>
+                                <p class="text-xs text-[var(--text-muted)]">
+                                    {{ $categoryPercentages[$cat] }}% {{ __('messages.of_budget') }}
+                                </p>
+                            </div>
                         </div>
+                        <span class="text-sm font-bold {{ $isOver ? 'text-red-500' : 'text-[var(--text)]' }}">
+                            {{ number_format($catInfo['percentage'], 0) }}%
+                        </span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="w-full bg-[var(--surface-muted)] rounded-full h-2.5 overflow-hidden">
+                            <div class="h-2.5 rounded-full transition-all duration-300 {{ $isOver ? 'bg-red-500' : 'bg-blue-500' }}"
+                                 style="width: {{ min($catInfo['percentage'], 100) }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between text-xs sm:text-sm">
                         <div>
-                            <h3 class="font-semibold text-slate-900">{{ __('messages.category_' . $cat) }}</h3>
-                            <p class="text-xs text-slate-500">
-                                {{ $categoryPercentages[$cat] }}% {{ __('messages.of_budget') }}
-                            </p>
+                            <p class="text-[var(--text-muted)]">{{ __('messages.spent') }}</p>
+                            <p class="font-semibold text-[var(--text)]">Rp {{ number_format($catInfo['spent'], 0, ',', '.') }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[var(--text-muted)]">{{ __('messages.budget') }}</p>
+                            <p class="font-semibold text-[var(--text)]">Rp {{ number_format($catInfo['budget'], 0, ',', '.') }}</p>
                         </div>
                     </div>
-                    <span class="text-sm font-semibold {{ $categorySpending[$cat]['percentage'] > 100 ? 'text-red-600' : 'text-slate-700' }}">
-                        {{ number_format($categorySpending[$cat]['percentage'], 0) }}%
-                    </span>
-                </div>
 
-                <!-- Progress Bar -->
-                <div class="mb-3">
-                    <div class="w-full bg-slate-200 rounded-full h-3">
-                        <div class="h-3 rounded-full transition-all duration-500
-                            {{ $categorySpending[$cat]['percentage'] > 100 ? 'bg-red-500' : 'bg-gradient-to-r from-blue-500 to-blue-600' }}" 
-                             style="width: {{ min($categorySpending[$cat]['percentage'], 100) }}%"></div>
-                    </div>
+                    @if($catInfo['remaining'] < 0)
+                        <div class="mt-3 text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg font-medium">
+                            ⚠️ {{ __('messages.over_budget') }}: Rp {{ number_format(abs($catInfo['remaining']), 0, ',', '.') }}
+                        </div>
+                    @endif
                 </div>
-
-                <!-- Budget Details -->
-                <div class="flex justify-between text-sm">
-                    <div>
-                        <p class="text-slate-600">{{ __('messages.spent') }}</p>
-                        <p class="font-semibold text-slate-900">Rp {{ number_format($categorySpending[$cat]['spent'], 0, ',', '.') }}</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-slate-600">{{ __('messages.budget') }}</p>
-                        <p class="font-semibold text-slate-900">Rp {{ number_format($categorySpending[$cat]['budget'], 0, ',', '.') }}</p>
-                    </div>
-                </div>
-
-                @if($categorySpending[$cat]['remaining'] < 0)
-                    <div class="mt-3 text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">
-                        ⚠️ {{ __('messages.over_budget') }}: Rp {{ number_format(abs($categorySpending[$cat]['remaining']), 0, ',', '.') }}
-                    </div>
-                @endif
-            </div>
             @endforeach
         </div>
     </div>
 
     <!-- Filters -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <h3 class="font-semibold text-slate-900 mb-4">{{ __('messages.filter_expenses') }}</h3>
-        <form method="GET" action="{{ route('expenses.index') }}" class="grid md:grid-cols-4 gap-4">
-            <!-- Month -->
+    <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5">
+        <h3 class="font-semibold text-[var(--text)] mb-3">{{ __('messages.filter_expenses') }}</h3>
+        <form method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">{{ __('messages.month') }}</label>
-                <select name="month" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none">
+                <label for="filter-month" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.month') }}</label>
+                <select id="filter-month" name="month" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     @for($m = 1; $m <= 12; $m++)
                         <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
                             {{ __('messages.month_' . $m) }}
@@ -166,20 +156,18 @@
                 </select>
             </div>
 
-            <!-- Year -->
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">{{ __('messages.year') }}</label>
-                <select name="year" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none">
+                <label for="filter-year" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.year') }}</label>
+                <select id="filter-year" name="year" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     @for($y = date('Y'); $y >= date('Y') - 5; $y--)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
                 </select>
             </div>
 
-            <!-- Category -->
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">{{ __('messages.category') }}</label>
-                <select name="category" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none">
+                <label for="filter-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
+                <select id="filter-category" name="category" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <option value="all" {{ $category === 'all' ? 'selected' : '' }}>{{ __('messages.all_categories') }}</option>
                     <option value="transportation" {{ $category === 'transportation' ? 'selected' : '' }}>{{ __('messages.category_transportation') }}</option>
                     <option value="food" {{ $category === 'food' ? 'selected' : '' }}>{{ __('messages.category_food') }}</option>
@@ -188,9 +176,8 @@
                 </select>
             </div>
 
-            <!-- Submit Button -->
             <div class="flex items-end">
-                <button type="submit" class="w-full bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition-colors">
+                <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
                     {{ __('messages.apply_filters') }}
                 </button>
             </div>
@@ -199,92 +186,86 @@
 
     <!-- Expenses List -->
     @if($expenses->isEmpty())
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
-            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <svg class="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-10 text-center">
+            <div class="w-16 h-16 bg-[var(--surface-muted)] rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                 </svg>
             </div>
-            <h3 class="text-xl font-semibold text-slate-900 mb-2">{{ __('messages.no_expenses_found') }}</h3>
-            <p class="text-slate-600 mb-6">{{ __('messages.no_expenses_description') }}</p>
-            <a href="{{ route('expenses.create') }}" 
-               class="inline-flex items-center space-x-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h3 class="text-lg font-semibold text-[var(--text)] mb-2">{{ __('messages.no_expenses_found') }}</h3>
+            <p class="text-sm text-[var(--text-muted)] mb-5">{{ __('messages.no_expenses_description') }}</p>
+            <a href="{{ route('expenses.create') }}"
+               class="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                 </svg>
                 <span>{{ __('messages.add_first_expense') }}</span>
             </a>
         </div>
     @else
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             @foreach ($expenses as $expense)
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-xl hover:border-blue-200 transition-all duration-300 overflow-hidden group">
-                    
+                @php $expStyle = $catStyles[$expense->category] ?? $catStyles['entertainment']; @endphp
+                <article class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] hover:border-blue-500/40 transition-colors overflow-hidden flex flex-col justify-between">
                     <!-- Card Header -->
-                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-6 border-b border-slate-200">
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
-                                <span class="inline-block px-3 py-1 text-xs font-medium rounded-full mb-3
-                                    {{ $expense->category === 'transportation' ? 'bg-purple-100 text-purple-700' : '' }}
-                                    {{ $expense->category === 'food' ? 'bg-green-100 text-green-700' : '' }}
-                                    {{ $expense->category === 'home_utilities' ? 'bg-orange-100 text-orange-700' : '' }}
-                                    {{ $expense->category === 'entertainment' ? 'bg-pink-100 text-pink-700' : '' }}">
-                                    {{ __('messages.category_' . $expense->category) }}
-                                </span>
-                                <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ $expense->title }}</h3>
-                                <p class="text-2xl font-bold text-blue-600">
-                                    Rp {{ number_format($expense->amount, 0, ',', '.') }}
-                                </p>
-                                @if($expense->details)
-                                    <p class="text-sm text-slate-600 mt-2">{{ Str::limit($expense->details, 60) }}</p>
-                                @endif
-                            </div>
-                        </div>
+                    <div class="bg-[var(--bg)]/60 p-5 border-b border-[var(--border)]">
+                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full mb-2.5 {{ $expStyle['bg'] }} {{ $expStyle['text'] }}">
+                            {{ __('messages.category_' . $expense->category) }}
+                        </span>
+                        <h3 class="text-base font-semibold text-[var(--text)] mb-1">{{ $expense->title }}</h3>
+                        <p class="text-2xl font-bold text-blue-500">
+                            Rp {{ number_format($expense->amount, 0, ',', '.') }}
+                        </p>
+                        @if($expense->details)
+                            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-2">{{ Str::limit($expense->details, 60) }}</p>
+                        @endif
                     </div>
-                    
+
                     <!-- Card Body -->
-                    <div class="p-6 space-y-4">
+                    <div class="p-5 space-y-3">
                         <!-- Date -->
-                        <div class="flex items-center space-x-3 text-sm text-slate-600">
-                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text-muted)]">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
                             <span>{{ $expense->expense_date ? $expense->expense_date->format('d M Y, H:i') : '-' }}</span>
                         </div>
 
                         <!-- Receipt Info -->
-                        <div class="flex items-center space-x-3 text-sm">
-                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+                            <svg class="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
                             </svg>
                             @if ($expense->receipt)
-                                <a href="{{ asset('storage/' . $expense->receipt) }}" 
-                                   target="_blank" 
-                                   class="text-blue-600 hover:text-blue-700 font-medium hover:underline">
+                                <a href="{{ asset('storage/' . $expense->receipt) }}"
+                                   target="_blank"
+                                   class="text-blue-500 hover:underline font-medium">
                                     {{ __('messages.view') }}
                                 </a>
                             @else
-                                <span class="text-slate-400">{{ __('messages.no_file') }}</span>
+                                <span class="text-[var(--text-muted)]">{{ __('messages.no_file') }}</span>
                             @endif
                         </div>
-                        
+
                         <!-- Action Buttons -->
-                        <div class="flex gap-3 pt-4 border-t border-slate-100">
-                            <a href="{{ route('expenses.edit', $expense->id) }}" 
-                               class="flex-1 flex items-center justify-center space-x-2 bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl font-medium hover:bg-slate-200 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex gap-2.5 pt-3 border-t border-[var(--border)]">
+                            <a href="{{ route('expenses.edit', $expense->id) }}"
+                               class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[var(--surface-muted)] text-[var(--text)] px-4 py-2 rounded-xl text-sm font-medium hover:opacity-85 transition-opacity">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                 </svg>
                                 <span>{{ __('messages.edit') }}</span>
                             </a>
 
-                            <form action="{{ route('expenses.destroy', $expense->id) }}" 
-                                  method="POST" 
-                                  onsubmit="return confirm('{{ __('messages.confirm_delete') }}');">
+                            <form id="delete-form-{{ $expense->id }}"
+                                  action="{{ route('expenses.destroy', $expense->id) }}"
+                                  method="POST">
                                 @csrf
-                                <button type="submit" 
-                                        class="flex items-center justify-center space-x-2 bg-red-50 text-red-600 px-4 py-2.5 rounded-xl font-medium hover:bg-red-100 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <button type="button"
+                                        data-delete-form="delete-form-{{ $expense->id }}"
+                                        data-delete-title="{{ $expense->title }}"
+                                        class="inline-flex items-center justify-center gap-1.5 bg-red-500/10 text-red-500 px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-500/20 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                     </svg>
                                     <span>{{ __('messages.delete') }}</span>
@@ -292,12 +273,67 @@
                             </form>
                         </div>
                     </div>
-                </div>
+                </article>
             @endforeach
         </div>
     @endif
 
-
 </div>
+
+<!-- Accessible Native Confirmation Dialog -->
+<dialog id="delete-expense-dialog"
+        closedby="any"
+        aria-labelledby="delete-dialog-title"
+        class="rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-2xl p-6 max-w-sm w-[calc(100%-2rem)]">
+    <h1 id="delete-dialog-title" class="text-lg font-bold mb-2">{{ __('messages.delete') }}</h1>
+    <p id="delete-dialog-message" class="text-sm text-[var(--text-muted)] mb-6">{{ __('messages.confirm_delete') }}</p>
+    <form method="dialog" class="flex gap-3 justify-end">
+        <button value="cancel" autofocus class="px-4 py-2 rounded-xl bg-[var(--surface-muted)] text-[var(--text)] text-sm font-medium hover:opacity-85">
+            {{ __('messages.cancel') }}
+        </button>
+        <button value="delete" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+            {{ __('messages.delete') }}
+        </button>
+    </form>
+</dialog>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dialog = document.getElementById('delete-expense-dialog');
+    const messageEl = document.getElementById('delete-dialog-message');
+    const defaultMsg = @json(__('messages.confirm_delete'));
+    let pendingFormId = null;
+
+    document.querySelectorAll('[data-delete-form]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            pendingFormId = this.dataset.deleteForm;
+            const title = this.dataset.deleteTitle;
+            messageEl.textContent = title ? defaultMsg + ' (' + title + ')' : defaultMsg;
+            dialog.showModal();
+        });
+    });
+
+    dialog.addEventListener('close', function() {
+        const result = dialog.returnValue;
+        dialog.returnValue = '';
+        if (result === 'delete' && pendingFormId) {
+            const form = document.getElementById(pendingFormId);
+            if (form) form.submit();
+        }
+        pendingFormId = null;
+    });
+
+    // Fallback for browsers without <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = function(e) {
+            const r = dialog.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', function(e) { pressedOutside = outside(e); });
+        dialog.addEventListener('pointerup', function(e) { if (pressedOutside && outside(e)) dialog.close(); });
+    }
+});
+</script>
 
 @endsection
