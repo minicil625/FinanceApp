@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Expense;
 use App\Models\User;
 use App\Services\ReceiptParserService;
-use Carbon\Carbon;
 
 class ExpenseController extends Controller
 {
@@ -21,14 +21,18 @@ class ExpenseController extends Controller
     public function index(Request $request)
     {
         $user = User::find(session('user_id'));
-        
+
+        if (!$user) {
+            return redirect()->route('login')->with('error', 'Please login first.');
+        }
+
         // Get filter parameters or use current month/year
         $month = $request->input('month', now()->month);
         $year = $request->input('year', now()->year);
         $category = $request->input('category', 'all');
 
         // Get expenses with filters
-        $expenses = Expense::where('user_id', session('user_id'))
+        $expenses = Expense::where('user_id', $user->id)
             ->forMonth($month, $year)
             ->byCategory($category)
             ->orderBy('expense_date', 'desc')
@@ -39,13 +43,12 @@ class ExpenseController extends Controller
         $categoryBudgets = $user->getAllCategoryBudgets();
         $categoryPercentages = $user->getCategoryPercentages();
 
-        
         foreach (['transportation', 'food', 'home_utilities', 'entertainment'] as $cat) {
-            $spent = Expense::where('user_id', session('user_id'))
+            $spent = Expense::where('user_id', $user->id)
                 ->forMonth($month, $year)
                 ->where('category', $cat)
                 ->sum('amount');
-            
+
             $categorySpending[$cat] = [
                 'spent' => $spent,
                 'budget' => $categoryBudgets[$cat],
@@ -60,11 +63,11 @@ class ExpenseController extends Controller
         $totalRemaining = $totalBudget - $totalSpent;
 
         return view('expenses.index', compact(
-            'expenses', 
-            'user', 
-            'categorySpending', 
-            'totalBudget', 
-            'totalSpent', 
+            'expenses',
+            'user',
+            'categorySpending',
+            'totalBudget',
+            'totalSpent',
             'totalRemaining',
             'month',
             'year',
@@ -89,15 +92,23 @@ class ExpenseController extends Controller
         ]);
 
         try {
-            // Store the file temporarily
+            // Clean up any previous unused temp receipt stored in this session
+            $previousTemp = $request->session()->get('pending_receipt_path');
+            if ($this->isValidTempReceiptPath($previousTemp)) {
+                Storage::disk('local')->delete($previousTemp);
+            }
+
+            // Store the file temporarily on the private local disk
             $file = $request->file('receipt');
-            $path = $file->store('temp_receipts', 'public');
-            $fullPath = storage_path('app/public/' . $path);
+            $path = $file->store('temp_receipts', 'local');
+            $fullPath = Storage::disk('local')->path($path);
+
+            // Bind temp receipt path to the current user session to prevent traversal/hijacking
+            $request->session()->put('pending_receipt_path', $path);
 
             // Parse the receipt
             $result = $this->receiptParser->parseReceipt($fullPath);
 
-            // Keep the file for later use (we'll move it when the form is submitted)
             return response()->json([
                 'success' => $result['success'],
                 'data' => [
@@ -125,29 +136,32 @@ class ExpenseController extends Controller
             'details' => 'nullable|string',
             'category' => 'required|in:transportation,food,home_utilities,entertainment',
             'amount' => 'required|integer|min:0',
-            'receipt' => 'nullable|file|max:10240', // 10MB max
-            'temp_receipt_path' => 'nullable|string', // For already uploaded receipts
+            'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
+            'temp_receipt_path' => 'nullable|string',
             'expense_date' => 'required|date',
         ]);
 
+        $sessionTempPath = $request->session()->pull('pending_receipt_path');
+
         // Handle receipt file
         if ($request->hasFile('receipt')) {
-            $data['receipt'] = $request->file('receipt')->store('receipts', 'public');
+            $data['receipt'] = $request->file('receipt')->store('receipts', 'local');
+
+            if ($this->isValidTempReceiptPath($sessionTempPath)) {
+                Storage::disk('local')->delete($sessionTempPath);
+            }
         } elseif ($request->filled('temp_receipt_path')) {
-            // Move from temp location to permanent location
-            $tempPath = $request->input('temp_receipt_path');
-            $fullTempPath = storage_path('app/public/' . $tempPath);
-            
-            if (file_exists($fullTempPath)) {
-                $newPath = 'receipts/' . basename($tempPath);
-                $fullNewPath = storage_path('app/public/' . $newPath);
-                
-                // Create receipts directory if it doesn't exist
-                if (!file_exists(dirname($fullNewPath))) {
-                    mkdir(dirname($fullNewPath), 0755, true);
-                }
-                
-                rename($fullTempPath, $fullNewPath);
+            $requestedTempPath = $request->input('temp_receipt_path');
+
+            // Only allow moving the exact temp file created by this session inside temp_receipts/
+            if (
+                is_string($sessionTempPath)
+                && hash_equals($sessionTempPath, $requestedTempPath)
+                && $this->isValidTempReceiptPath($sessionTempPath)
+                && Storage::disk('local')->exists($sessionTempPath)
+            ) {
+                $newPath = 'receipts/' . basename($sessionTempPath);
+                Storage::disk('local')->move($sessionTempPath, $newPath);
                 $data['receipt'] = $newPath;
             }
         }
@@ -160,6 +174,29 @@ class ExpenseController extends Controller
         Expense::create($data);
 
         return redirect()->route('expenses.index')->with('success', __('messages.expense_added_success'));
+    }
+
+    // serve private receipt file only to its owner
+    public function showReceipt(Expense $expense)
+    {
+        if ($expense->user_id != session('user_id')) {
+            abort(403);
+        }
+
+        if (!$expense->receipt) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($expense->receipt)) {
+            return Storage::disk('local')->response($expense->receipt);
+        }
+
+        // Backward compatibility for legacy receipts stored on the public disk
+        if (Storage::disk('public')->exists($expense->receipt)) {
+            return Storage::disk('public')->response($expense->receipt);
+        }
+
+        abort(404);
     }
 
     // edit form
@@ -184,12 +221,14 @@ class ExpenseController extends Controller
             'details' => 'nullable|string',
             'category' => 'required|in:transportation,food,home_utilities,entertainment',
             'amount' => 'required|integer|min:0',
-            'receipt' => 'nullable|file|max:10240',
+            'receipt' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
             'expense_date' => 'required|date',
         ]);
 
         if ($request->hasFile('receipt')) {
-            $data['receipt'] = $request->file('receipt')->store('receipts', 'public');
+            $oldReceipt = $expense->receipt;
+            $data['receipt'] = $request->file('receipt')->store('receipts', 'local');
+            $this->deleteReceiptFile($oldReceipt);
         }
 
         $expense->update($data);
@@ -204,8 +243,46 @@ class ExpenseController extends Controller
             abort(403);
         }
 
+        $receipt = $expense->receipt;
         $expense->delete();
+        $this->deleteReceiptFile($receipt);
 
         return redirect()->route('expenses.index')->with('success', __('messages.expense_deleted_success'));
+    }
+
+    /**
+     * Validate that a temp receipt path stays strictly inside temp_receipts/ with no traversal.
+     */
+    protected function isValidTempReceiptPath(?string $path): bool
+    {
+        if (!$path || !str_starts_with($path, 'temp_receipts/')) {
+            return false;
+        }
+
+        $filename = substr($path, strlen('temp_receipts/'));
+
+        return $filename !== ''
+            && $filename === basename($filename)
+            && !str_contains($filename, '..')
+            && !str_contains($filename, '/')
+            && !str_contains($filename, '\\');
+    }
+
+    /**
+     * Remove a stored receipt file from private storage (and legacy public storage if present).
+     */
+    protected function deleteReceiptFile(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        if (Storage::disk('local')->exists($path)) {
+            Storage::disk('local')->delete($path);
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

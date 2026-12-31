@@ -244,4 +244,5 @@ return [
     'update_password' => 'Update Password',
     'current_password_incorrect' => 'Current password is incorrect',
     'profile_updated_success' => 'Profile updated successfully!',
+    'password_updated_success' => 'Password updated successfully!',
 ];

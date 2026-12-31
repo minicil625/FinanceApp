@@ -244,4 +244,5 @@ return [
     'update_password' => 'Perbarui Kata Sandi',
     'current_password_incorrect' => 'Kata sandi saat ini salah',
     'profile_updated_success' => 'Profil berhasil diperbarui!',
+    'password_updated_success' => 'Kata sandi berhasil diperbarui!',
 ];

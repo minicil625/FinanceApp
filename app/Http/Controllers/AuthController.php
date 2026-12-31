@@ -32,7 +32,7 @@ class AuthController extends Controller
     {
         $v = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'email'=> 'required|email|unique:users,email',
+            'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
             'income' => 'nullable|integer|min:0',
         ]);
@@ -43,12 +43,13 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => $request->name,
-            'email'=> $request->email,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
             'income' => $request->income ?? 0, // Default to 0 if not provided
         ]);
 
-        // Log user in by saving user_id in session
+        // Regenerate session ID to prevent session fixation before authenticating
+        $request->session()->regenerate();
         $request->session()->put('user_id', $user->id);
         $request->session()->put('user_name', $user->name);
 
@@ -73,6 +74,8 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
         }
 
+        // Regenerate session ID to prevent session fixation
+        $request->session()->regenerate();
         $request->session()->put('user_id', $user->id);
         $request->session()->put('user_name', $user->name);
 
@@ -82,9 +85,15 @@ class AuthController extends Controller
     // handle logout
     public function logout(Request $request)
     {
-        $userName = $request->session()->get('user_name');
-        $request->session()->forget(['user_id','user_name']);
-        
+        $locale = $request->session()->get('locale');
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($locale) {
+            $request->session()->put('locale', $locale);
+        }
+
         return redirect()->route('welcome')->with('success', 'Successfully logged out. See you soon!');
     }
 }

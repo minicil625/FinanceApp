@@ -160,8 +160,9 @@
                                 <p class="text-xs text-[var(--text-muted)]">{{ __('messages.click_view_receipt') }}</p>
                             </div>
                         </div>
-                        <a href="{{ asset('storage/' . $expense->receipt) }}"
+                        <a href="{{ route('expenses.receipt', $expense->id) }}"
                            target="_blank"
+                           rel="noopener noreferrer"
                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shrink-0">
                             <span>{{ __('messages.view_receipt') }}</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

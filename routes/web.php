@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExpenseController;
@@ -21,10 +20,10 @@ Route::get('/', [AuthController::class, 'showWelcome'])->name('welcome');
 // Authentication Routes
 // =========================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.post');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -33,7 +32,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // =========================
 Route::group(['middleware' => 'check.session'], function () {
 
-    //Home Routes
+    // Home Routes
     Route::get('/home', [HomeController::class, 'index'])->name('home');
 
     // Profile Routes
@@ -47,9 +46,14 @@ Route::group(['middleware' => 'check.session'], function () {
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
-    
-    // NEW: Receipt parsing endpoint
-    Route::post('/expenses/parse-receipt', [ExpenseController::class, 'parseReceipt'])->name('expenses.parseReceipt');
+
+    // Receipt parsing endpoint (rate-limited)
+    Route::post('/expenses/parse-receipt', [ExpenseController::class, 'parseReceipt'])
+        ->middleware('throttle:10,1')
+        ->name('expenses.parseReceipt');
+
+    // Authorized private receipt viewer
+    Route::get('/expenses/{expense}/receipt', [ExpenseController::class, 'showReceipt'])->name('expenses.receipt');
 
     Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
     Route::post('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
