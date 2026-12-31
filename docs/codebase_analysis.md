@@ -69,24 +69,59 @@ flowchart LR
    - Add a one-click export button on the filtered Expenses page so users can download monthly statements or tax records (a capability already advertised on your Welcome page).
 4. **Installable Mobile PWA**
    - Pair the new mobile bottom quick-nav bar with a `manifest.json`, icons, and a minimal Service Worker so you can "Add to Home Screen" on Android/iOS and open FillUp like a native app.
+5. **Guided Zero-Income Onboarding & IDR Input Formatting**
+   - Show an onboarding banner on the Dashboard when `income == 0` linking straight to Financial Settings, and add live `Rp 1.500.000` formatting (or quick amount chips) on amount inputs to prevent zero-count typos on mobile.
+6. **In-App Receipt Lightbox & Period Comparison**
+   - Preview receipts in a modal lightbox instead of opening raw file tabs, and show a month-over-month delta badge (e.g., `-12% vs last month`) on the Dashboard.
 
 ### Tier 2 — Core Architecture Expansions (High User Value)
-5. **Custom Categories (Breaking the 4-Category Limit)**
+7. **Custom Categories (Breaking the 4-Category Limit)**
    - **Why**: Right now adding "Health", "Education", "Shopping", or "Debt" requires schema + controller + Blade changes across 7+ files.
    - **How**: Introduce a `categories` table (`id`, `user_id`, `name`, `slug`, `color`, `icon`, `budget_percentage`), replace `expenses.category` ENUM with `category_id` FK, and seed the 4 default categories for new users. Pass the user's category list dynamically into `ReceiptParserService`'s AI prompt so receipt auto-categorization adapts automatically.
-6. **Real Income Tracking & Multi-Wallet / Account Balances**
+8. **Real Income Tracking & Multi-Wallet / Account Balances**
    - **Why**: `users.income` is currently a single static monthly number—side income, bonuses, and actual account balances aren't tracked.
    - **How**: Add `wallets` (Cash, BCA, GoPay, OVO, Credit Card) and `transactions` (or an `incomes` table) with `type: income | expense | transfer`, unlocking true net cashflow and per-wallet balances.
-7. **Recurring Bills & Subscriptions**
+9. **Recurring Bills & Subscriptions**
    - **Why**: Rent, WiFi, electricity, and streaming subscriptions repeat every month.
    - **How**: Add a `recurring_expenses` table (`frequency`, `next_due_date`, `auto_log`) and a daily scheduled command in [`routes/console.php`](../routes/console.php) to auto-create expenses or show "Upcoming Bills" on the Dashboard.
-8. **Savings Goals / Sinking Funds**
-   - **Why**: Right now savings is only a passive `savings_percentage` calculation.
-   - **How**: Add a `savings_goals` table (`name`, `target_amount`, `current_amount`, `target_date`) so users can allocate their monthly savings toward concrete goals (Emergency Fund, Travel, Gadget) with progress rings.
+10. **Savings Goals / Sinking Funds**
+    - **Why**: Right now savings is only a passive `savings_percentage` calculation.
+    - **How**: Add a `savings_goals` table (`name`, `target_amount`, `current_amount`, `target_date`) so users can allocate their monthly savings toward concrete goals (Emergency Fund, Travel, Gadget) with progress rings.
 
 ### Tier 3 — AI & Platform Upgrades
-9. **Richer AI Receipt Extraction + AI Financial Coach**
-   - Upgrade [`ReceiptParserService`](../app/Services/ReceiptParserService.php) to extract **purchase date**, **line items** (saved into `details`), and **merchant** simultaneously using an up-to-date vision model.
-   - Add an on-demand **"Analyze My Month"** AI insight card on the Dashboard (reusing your existing Groq/LLM integration) that summarizes top spending drivers, month-over-month spikes, and actionable savings tips in EN or ID.
-10. **Standard Laravel Auth + API Readiness**
+11. **Richer AI Receipt Extraction + AI Financial Coach**
+    - Upgrade [`ReceiptParserService`](../app/Services/ReceiptParserService.php) to extract **purchase date**, **line items** (saved into `details`), and **merchant** simultaneously using an up-to-date vision model.
+    - Add an on-demand **"Analyze My Month"** AI insight card on the Dashboard (reusing your existing Groq/LLM integration) that summarizes top spending drivers, month-over-month spikes, and actionable savings tips in EN or ID.
+12. **Standard Laravel Auth + API Readiness**
     - Moving from `CheckSession` to Laravel's native `Auth` enables **Forgot Password / Email Verification**, **Remember Me**, **Laravel Policies**, and an easy path to **Laravel Sanctum** if you later add a dedicated mobile client.
+
+---
+
+## 5. UI/UX & Accessibility Audit (Current `development` Branch)
+
+After auditing all 9 updated Blade templates and both locale files, the following UI/UX issues still persist and were not covered above:
+
+### A. Visual Consistency, Contrast & Theme Polish
+| Priority | Finding | Location | Recommended Fix |
+| :--- | :--- | :--- | :--- |
+| **High** | **Manual dark mode breaks Tailwind `dark:` classes**: Success flash alerts use `text-emerald-600 dark:text-emerald-400`, which follows OS `prefers-color-scheme` rather than the manual `<meta name="color-scheme">` navbar toggle. | [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php#L336) | Replace `dark:*` utility overrides with `light-dark(...)` CSS variables (e.g., `--success-text`, `--danger-text`, `--accent-text`) so manual theme toggling works identically across every element. |
+| **High** | **Small colored text contrast in dark mode**: `text-blue-500`, `text-purple-500`, and `text-red-500` on `#111827` dark surfaces sit near/below WCAG AA for `12px–14px` text. | [`home.blade.php`](../resources/views/home.blade.php#L79-L108), [`expenses/index.blade.php`](../resources/views/expenses/index.blade.php#L229) | Define light/dark semantic accent tokens (e.g., `#2563eb` / `#60a5fa` for blue, `#dc2626` / `#f87171` for red) so contrast stays ≥ 4.5:1 in both themes. |
+| **Medium** | **Brand & currency mismatch on Welcome page**: Landing page displays USD (`$2M+`, `$450`, `$1,250`), non-existent categories (`Shopping`, `Housing`), and `BudgetApp` branding (`© 2024`), while the real app is `FillUp` in IDR (`Rp`) with 4 specific categories. | [`welcome.blade.php`](../resources/views/welcome.blade.php#L63-L143), [`en/messages.php`](../resources/lang/en/messages.php#L76-L97) | Align Welcome hero card with IDR (`Rp`) and the actual 4 categories, standardize brand name to `FillUp`, and render dynamic `{{ date('Y') }}` in the footer copyright. |
+| **Low** | **Sub-12px labels on mobile nav & SVG chart**: Mobile bottom nav uses `text-[11px]` with long Indonesian strings (`Pengeluaran Saya`, `Tambah Pengeluaran`) that wrap awkwardly on 360px screens, and SVG chart axes use `font-size="11"` (which shrinks further inside `viewBox="0 0 680 260"`). | [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php#L389-L426), [`home.blade.php`](../resources/views/home.blade.php#L306-L331) | Add short nav translation keys (`Home`, `Expenses`, `Add`, `Profile` / `Beranda`, `Catatan`, `Tambah`, `Profil`) at `text-xs` (`12px`), and bump SVG axis font size to `12–13px`. |
+
+### B. Interaction, Flows & Form Usability
+| Priority | Finding | Location | Recommended Fix |
+| :--- | :--- | :--- | :--- |
+| **High** | **Zero-income onboarding dead-end**: Registering without Monthly Income drops users onto a Dashboard full of `Rp 0` budgets and `0%` bars with no guidance on what to do next. | [`home.blade.php`](../resources/views/home.blade.php#L20-L120), [`auth/register.blade.php`](../resources/views/auth/register.blade.php#L114-L128) | Display a dismissible onboarding CTA banner on the Dashboard whenever `$user->income == 0` linking straight to Financial Settings. |
+| **High** | **Raw IDR number inputs invite typos**: Typing `1500000` vs `150000` into plain `<input type="number">` fields gives no visual thousands separator (`1.500.000`). | [`expenses/create.blade.php`](../resources/views/expenses/create.blade.php#L170-L185), [`expenses/edit.blade.php`](../resources/views/expenses/edit.blade.php#L118-L130), [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php#L195-L202) | Add a live formatted Rupiah hint (`Rp 1.500.000`) below/inside amount fields or a masked numeric input that submits clean integer digits. |
+| **Medium** | **Mixed EN/ID localization across forms**: Even when `ID` is active, hardcoded English strings remain in Login/Register subtitles & links, Create Expense AI scan states/spinner (`"Saving..."`), and Profile category allocation helper/error copy. | [`auth/login.blade.php`](../resources/views/auth/login.blade.php#L25-L118), [`auth/register.blade.php`](../resources/views/auth/register.blade.php#L25-L166), [`expenses/create.blade.php`](../resources/views/expenses/create.blade.php#L67-L356), [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php#L269-L288) | Extract all remaining hardcoded strings into [`en/messages.php`](../resources/lang/en/messages.php) and [`id/messages.php`](../resources/lang/id/messages.php). |
+| **Medium** | **Dead legal links & missing password UX**: "Terms of Service" and "Privacy Policy" link to `href="#"`; password fields have no show/hide toggle on mobile, and there is no "Forgot password?" link. | [`auth/login.blade.php`](../resources/views/auth/login.blade.php#L62-L120), [`auth/register.blade.php`](../resources/views/auth/register.blade.php#L84-L168) | Add accessible show/hide password toggles, replace `#` links with real static pages/modals (or remove until live), and add password reset once Laravel Auth is adopted. |
+| **Medium** | **Edit Expense lacks receipt delete & AI re-scan**: Users can replace a receipt on Edit, but cannot remove a mistakenly uploaded receipt or run AI extraction on a newly uploaded one. | [`expenses/edit.blade.php`](../resources/views/expenses/edit.blade.php#L148-L205) | Add a "Remove receipt" checkbox/action and optionally share the AI scan component with `create.blade.php`. |
+| **Low** | **Stale Profile category Rp preview before saving**: `const totalBudget` in [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php#L440) is fixed on page load—editing income/savings without saving first leaves the Category Budgets Rp previews showing old amounts. | [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php#L439-L448) | Sync the category Rp preview calculations with live `income-input` and `savings-input` changes. |
+| **Low** | **Filter friction & mobile dashboard redundancy**: Expenses filters require manually tapping "Apply Filters" on every dropdown change (with no "Reset" button), and on mobile the Dashboard's "Quick Actions" card duplicates links already pinned in the bottom quick-nav bar, pushing Recent Expenses further down. | [`expenses/index.blade.php`](../resources/views/expenses/index.blade.php#L152-L194), [`home.blade.php`](../resources/views/home.blade.php#L142-L185) | Auto-submit filter `<select>` changes (or add a Reset pill) and consider hiding/condensing Quick Actions on `< md` where the bottom nav already provides instant access. |
+
+### C. Accessibility (WCAG 2.1/2.2) Gaps
+- **Keyboard-inaccessible trend chart**: Month tap targets in [`home.blade.php`](../resources/views/home.blade.php#L332-L343) are bare SVG `<rect>` elements with `click` listeners only. Adding clickable `<button>` month pills above or below the chart lets keyboard and screen-reader users switch months cleanly.
+- **Unlinked validation errors**: Form validation messages (`@error(...)`) aren't tied to their inputs with `aria-invalid="true"` and `aria-describedby`, so screen readers don't announce field errors on focus.
+- **Missing `:focus-visible` outlines & `prefers-reduced-motion`**: Interactive buttons and nav links should define a high-contrast `:focus-visible` ring, and [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php#L120-L150) should disable `fade-in`, `mobile-menu-enter`, `alert-dismissing`, and smooth scrolling under `@media (prefers-reduced-motion: reduce)`.
+
