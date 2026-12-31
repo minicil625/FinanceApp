@@ -125,3 +125,57 @@ After auditing all 9 updated Blade templates and both locale files, the followin
 - **Unlinked validation errors**: Form validation messages (`@error(...)`) aren't tied to their inputs with `aria-invalid="true"` and `aria-describedby`, so screen readers don't announce field errors on focus.
 - **Missing `:focus-visible` outlines & `prefers-reduced-motion`**: Interactive buttons and nav links should define a high-contrast `:focus-visible` ring, and [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php#L120-L150) should disable `fade-in`, `mobile-menu-enter`, `alert-dismissing`, and smooth scrolling under `@media (prefers-reduced-motion: reduce)`.
 
+---
+
+## 6. Complete Execution Roadmap (100% Coverage)
+
+This phased checklist maps **every finding from Sections 2–5** into an execution order that eliminates security risks first, polishes the current experience next, lays the right architectural foundation, and finally ships high-value new features without rework.
+
+```mermaid
+flowchart LR
+    P1["Phase 1: Security & Bugs"] --> P2["Phase 2: UI/UX, A11y & Perf"]
+    P2 --> P3["Phase 3: Core Architecture & Tests"]
+    P3 --> P4["Phase 4: Feature Expansions"]
+```
+
+### Phase 1 — Security Hardening & Immediate Bug Fixes
+*Goal: Make the existing app safe to run and deploy with zero broken flows.*
+
+- [ ] **Fix `temp_receipt_path` path traversal**: Bind temp upload paths to the user's session (or strictly validate `temp_receipts/` prefix + `basename()`) in [`ExpenseController.php`](../app/Http/Controllers/ExpenseController.php#L136-L153).
+- [ ] **Restrict receipt uploads & secure file storage**: Add `mimes:jpg,jpeg,png,pdf` validation to `store()` and `update()`, store receipts on the private `local` disk served through an ownership-checked controller route, delete replaced/deleted files via `Storage::delete()`, and schedule cleanup for stale `temp_receipts/`.
+- [ ] **Harden session auth & rate limiting**: Regenerate session IDs on login/register, call `invalidate()` + `regenerateToken()` on logout in [`AuthController.php`](../app/Http/Controllers/AuthController.php), and apply `throttle` middleware to `POST /login` and `POST /expenses/parse-receipt` in [`routes/web.php`](../routes/web.php).
+- [ ] **Fix immediate runtime/i18n bugs**: Add the missing `password_updated_success` key to [`en/messages.php`](../resources/lang/en/messages.php) and [`id/messages.php`](../resources/lang/id/messages.php), add a null `$user` guard in [`ExpenseController::index`](../app/Http/Controllers/ExpenseController.php#L23), and remove the unused `LocaleController` import in [`routes/web.php`](../routes/web.php#L3).
+
+### Phase 2 — UI/UX Polish, Accessibility, Localization & DB Performance
+*Goal: Deliver a fast, WCAG-accessible, fully bilingual mobile/desktop experience on top of the current schema.*
+
+- [ ] **Fix dark-mode contrast & theme tokens**: Replace `dark:text-emerald-400` in [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php#L336) and low-contrast colored text with `light-dark(...)` semantic accent/status variables (`--success-text`, `--danger-text`, `--accent-text`) meeting WCAG AA in both themes.
+- [ ] **Fix Welcome & legal polish**: Align [`welcome.blade.php`](../resources/views/welcome.blade.php) currency to IDR (`Rp`), match the 4 real categories, standardize branding to `FillUp` with dynamic `{{ date('Y') }}`, and replace or remove dead `href="#"` Terms/Privacy links on Login & Register.
+- [ ] **Complete EN/ID localization**: Extract remaining hardcoded English copy in [`auth/login.blade.php`](../resources/views/auth/login.blade.php), [`auth/register.blade.php`](../resources/views/auth/register.blade.php), [`expenses/create.blade.php`](../resources/views/expenses/create.blade.php), [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php), [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php), and [`AuthController.php`](../app/Http/Controllers/AuthController.php), and remove the duplicate `'monthly_overview'` key.
+- [ ] **Improve mobile ergonomics & forms**:
+  - Shorten mobile bottom-nav labels (`Home/Expenses/Add/Profile` & `Beranda/Catatan/Tambah/Profil`) at `12px` (`text-xs`).
+  - Add live formatted `Rp 1.500.000` input hints on amount/income fields, password show/hide toggles on Login/Register/Profile, receipt removal + AI re-scan on [`expenses/edit.blade.php`](../resources/views/expenses/edit.blade.php), live `totalBudget` sync on [`profile/edit.blade.php`](../resources/views/profile/edit.blade.php), filter auto-submit + Reset on [`expenses/index.blade.php`](../resources/views/expenses/index.blade.php), and condensed mobile Quick Actions on [`home.blade.php`](../resources/views/home.blade.php).
+- [ ] **Wire Dashboard onboarding & budget tips**: Show a zero-income onboarding banner when `$user->income == 0`, and wire the existing `budget_tip_overspent` / `budget_tip_almost_limit` / `budget_tip_good` alerts into [`home.blade.php`](../resources/views/home.blade.php).
+- [ ] **Close WCAG accessibility gaps**: Add keyboard-focusable `<button>` month selectors + ≥12px SVG axis labels on the trend chart, link `@error` messages via `aria-invalid="true"` + `aria-describedby`, add `:focus-visible` outlines, and honor `@media (prefers-reduced-motion: reduce)`.
+- [ ] **Optimize Dashboard queries & DB schema**: Collapse the ~30 queries in [`HomeController.php`](../app/Http/Controllers/HomeController.php) and 4 extra queries in [`ExpenseController.php`](../app/Http/Controllers/ExpenseController.php) into `GROUP BY` aggregates, add composite indexes on `expenses(user_id, expense_date)` and `expenses(user_id, category, expense_date)`, and migrate `expenses.amount` and `users.income` from 32-bit `integer` to `unsignedBigInteger`.
+
+### Phase 3 — Core Architecture, AI Modernization & Engineering Quality
+*Goal: Remove structural bottlenecks before building major features.*
+
+- [ ] **Custom Categories architecture**: Replace `expenses.category` ENUM and `users.budget_*` columns with a normalized `categories` table (`user_id`, `name`, `slug`, `color`, `icon`, `budget_percentage`), seed the 4 default categories per user, and pass user categories dynamically into AI receipt classification.
+- [ ] **Migrate to standard Laravel Auth**: Replace custom `CheckSession` with Laravel's `Auth::attempt` / `auth` middleware, enabling Remember Me, Password Reset ("Forgot Password"), Email Verification, and Eloquent Policies (`ExpensePolicy`).
+- [ ] **Modernize [`ReceiptParserService.php`](../app/Services/ReceiptParserService.php)**: Move AI model IDs into `config/services.php`/`.env` using active vision/text models, handle PDF receipts explicitly, reconcile or remove unused `OCRSPACE_API_KEY`/`HUGGINGFACE_API_KEY` config & docs, deduplicate fallback keywords, and switch `strpos()` to word-boundary regex (`\b`).
+- [ ] **Switch frontend from CDN to Vite + Tailwind v4**: Replace `cdn.tailwindcss.com` in [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php) with `@vite(['resources/css/app.css', 'resources/js/app.js'])`.
+- [ ] **Add automated Pest test suite**: Write feature/unit tests covering auth, `403` ownership checks, upload validation/path traversal, budget math, dashboard aggregation, and mocked receipt parsing.
+
+### Phase 4 — Product & AI Feature Expansions
+*Goal: Grow FillUp from a 4-category expense tracker into a full personal finance app.*
+
+- [ ] **Expenses productivity & UX**: Add keyword search (`title`/`details`), sorting (date/amount), pagination (`paginate(12)`), in-app receipt lightbox modal, and CSV/printable PDF monthly report export.
+- [ ] **Dashboard comparisons & Mobile PWA**: Add month-over-month spending delta pills (e.g., `-12% vs last month`), plus `manifest.json`, icons, and a minimal Service Worker so FillUp is installable on Android/iOS home screens.
+- [ ] **Real Income Tracking & Multi-Wallet balances**: Add `wallets` (Cash, Bank, e-Wallets) and `transactions`/`incomes` supporting `income | expense | transfer` for true net cashflow.
+- [ ] **Recurring bills & subscriptions**: Add `recurring_expenses` with a daily scheduler in [`routes/console.php`](../routes/console.php) to auto-log bills and display "Upcoming Bills" on the Dashboard.
+- [ ] **Savings goals (sinking funds)**: Add `savings_goals` (`name`, `target_amount`, `current_amount`, `target_date`) with progress tracking tied to monthly savings.
+- [ ] **Next-gen AI features & API readiness**: Extract purchase date + itemized details from receipts, add an on-demand bilingual **"Analyze My Month"** AI insight card on the Dashboard, and optionally expose **Laravel Sanctum** API endpoints for future mobile clients.
+
+
