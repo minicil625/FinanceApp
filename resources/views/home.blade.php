@@ -33,7 +33,7 @@
 
     <!-- Zero-Income Onboarding Banner OR Smart Budget Tip -->
     @if($user->income <= 0)
-        <div class="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div id="onboarding-income-banner" class="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
                 <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shrink-0 text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,11 +45,40 @@
                     <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">{{ __('messages.onboarding_income_desc') }}</p>
                 </div>
             </div>
-            <a href="{{ route('profile.edit') }}#financial-settings"
-               class="inline-flex items-center justify-center px-4 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors shrink-0">
-                {{ __('messages.onboarding_income_cta') }}
-            </a>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('profile.edit') }}#financial-settings"
+                   class="inline-flex items-center justify-center px-4 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors">
+                    {{ __('messages.onboarding_income_cta') }}
+                </a>
+                <button type="button"
+                        id="dismiss-onboarding-banner"
+                        aria-label="{{ __('messages.dismiss') }}"
+                        class="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
         </div>
+        <script>
+            (function() {
+                const banner = document.getElementById('onboarding-income-banner');
+                const btn = document.getElementById('dismiss-onboarding-banner');
+                try {
+                    if (banner && sessionStorage.getItem('fillup_hide_income_banner') === '1') {
+                        banner.classList.add('hidden');
+                    }
+                    if (btn && banner) {
+                        btn.addEventListener('click', function() {
+                            banner.classList.add('hidden');
+                            sessionStorage.setItem('fillup_hide_income_banner', '1');
+                        });
+                    }
+                } catch (e) {
+                    if (btn && banner) btn.addEventListener('click', function() { banner.classList.add('hidden'); });
+                }
+            })();
+        </script>
     @elseif($totalBudget > 0)
         @php
             if ($totalSpent > $totalBudget) {

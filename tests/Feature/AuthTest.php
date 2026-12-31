@@ -108,3 +108,41 @@ test('forgot password and reset password flow updates user password', function (
     $response->assertRedirect(route('login'));
     expect(Hash::check('newsecret123', $user->fresh()->password))->toBeTrue();
 });
+
+test('email verification notice, resend, and signed verification link work cleanly', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+
+    $user = User::create([
+        'name' => 'Verify User',
+        'email' => 'verify@example.com',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    expect($user->hasVerifiedEmail())->toBeFalse();
+
+    $this->actingAs($user)
+        ->get(route('verification.notice'))
+        ->assertOk()
+        ->assertSee(__('messages.verify_email_title'));
+
+    $this->actingAs($user)
+        ->post(route('verification.send'))
+        ->assertRedirect();
+
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        $user,
+        \Illuminate\Auth\Notifications\VerifyEmail::class
+    );
+
+    $signedUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(30),
+        ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+    );
+
+    $this->actingAs($user)
+        ->get($signedUrl)
+        ->assertRedirect(route('home'));
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});

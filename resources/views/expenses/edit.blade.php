@@ -186,6 +186,9 @@
 
             <!-- Current Receipt Display + Removal Checkbox -->
             @if ($expense->receipt)
+                @php
+                    $isCurrentPdf = str_ends_with(strtolower($expense->receipt), '.pdf');
+                @endphp
                 <div class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
@@ -199,15 +202,11 @@
                                 <p class="text-xs text-[var(--text-muted)]">{{ __('messages.click_view_receipt') }}</p>
                             </div>
                         </div>
-                        <a href="{{ route('expenses.receipt', $expense->id) }}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shrink-0">
-                            <span>{{ __('messages.view_receipt') }}</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                            </svg>
-                        </a>
+                        <button type="button"
+                                onclick="document.getElementById('edit-receipt-lightbox').showModal()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shrink-0">
+                            <span>{{ __('messages.receipt_preview') }}</span>
+                        </button>
                     </div>
 
                     <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--danger-text)] font-medium cursor-pointer pt-2 border-t border-blue-500/20 w-full">
@@ -215,6 +214,38 @@
                         <span>{{ __('messages.remove_receipt') }}</span>
                     </label>
                 </div>
+
+                <dialog id="edit-receipt-lightbox"
+                        closedby="any"
+                        aria-labelledby="edit-lightbox-title"
+                        class="rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-2xl p-0 max-w-2xl w-[calc(100%-2rem)] overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border)]">
+                        <h2 id="edit-lightbox-title" class="text-sm sm:text-base font-bold truncate">{{ $expense->title }}</h2>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="{{ route('expenses.receipt', $expense->id) }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">
+                                {{ __('messages.open_full_receipt') }}
+                            </a>
+                            <button type="button"
+                                    onclick="document.getElementById('edit-receipt-lightbox').close()"
+                                    aria-label="{{ __('messages.close') }}"
+                                    class="p-1.5 rounded-lg bg-[var(--surface-muted)] text-[var(--text)] hover:opacity-80">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-[var(--bg)] flex items-center justify-center max-h-[75vh] overflow-auto">
+                        @if($isCurrentPdf)
+                            <iframe src="{{ route('expenses.receipt', $expense->id) }}" title="{{ __('messages.receipt_preview') }}" class="w-full h-[68vh] rounded-xl border border-[var(--border)]"></iframe>
+                        @else
+                            <img src="{{ route('expenses.receipt', $expense->id) }}" alt="{{ $expense->title }}" class="max-w-full max-h-[68vh] rounded-xl object-contain">
+                        @endif
+                    </div>
+                </dialog>
             @endif
 
             <!-- Receipt Upload with Optional AI Re-Scan -->

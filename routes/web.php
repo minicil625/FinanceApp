@@ -42,6 +42,15 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 // =========================
 Route::middleware('auth')->group(function () {
 
+    // Email Verification (non-blocking)
+    Route::get('/email/verify', [AuthController::class, 'showVerifyEmail'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerificationEmail'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
     // Home & AI Insights
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::post('/home/ai-insights', [HomeController::class, 'aiInsights'])

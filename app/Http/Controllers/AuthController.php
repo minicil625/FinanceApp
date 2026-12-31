@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -53,6 +56,13 @@ class AuthController extends Controller
         ]);
 
         $user->ensureDefaultCategories();
+        $user->ensureDefaultWallets();
+
+        try {
+            event(new Registered($user));
+        } catch (\Throwable $e) {
+            Log::warning('Verification email dispatch failed during registration', ['error' => $e->getMessage()]);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -148,5 +158,35 @@ class AuthController extends Controller
         return $status === Password::PASSWORD_RESET
             ? redirect()->route('login')->with('success', __($status))
             : back()->withErrors(['email' => __($status)])->onlyInput('email');
+    }
+
+    // show email verification notice
+    public function showVerifyEmail(Request $request)
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('home');
+        }
+
+        return view('auth.verify-email');
+    }
+
+    // handle signed email verification link
+    public function verifyEmail(EmailVerificationRequest $request)
+    {
+        $request->fulfill();
+
+        return redirect()->route('home')->with('success', __('messages.email_verified_success'));
+    }
+
+    // resend email verification notification
+    public function resendVerificationEmail(Request $request)
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('home');
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('success', __('messages.verify_email_sent'));
     }
 }

@@ -107,41 +107,58 @@
                 @csrf
                 <div>
                     <label for="rec-title" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.title') }}</label>
-                    <input id="rec-title" type="text" name="title" required maxlength="120" placeholder="Netflix, IndiHome, Kos..." class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="rec-title" type="text" name="title" value="{{ old('title') }}" required maxlength="120"
+                           placeholder="Netflix, IndiHome, Kos..."
+                           @error('title') aria-invalid="true" aria-describedby="err-rec-title" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    @error('title')<p id="err-rec-title" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-amount" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.amount') }} (Rp)</label>
-                    <input id="rec-amount" type="number" name="amount" inputmode="numeric" min="1" required data-rp-target="rec-rp-hint" placeholder="0" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="rec-amount" type="number" name="amount" inputmode="numeric" min="1" value="{{ old('amount') }}" required
+                           data-rp-target="rec-rp-hint" placeholder="0"
+                           @error('amount') aria-invalid="true" aria-describedby="err-rec-amount" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <p id="rec-rp-hint" class="text-xs font-semibold text-[var(--accent-blue)] mt-1 hidden" aria-live="polite"></p>
+                    @error('amount')<p id="err-rec-amount" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
-                    <select id="rec-category" name="category_id" required class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <select id="rec-category" name="category_id" required
+                            @error('category_id') aria-invalid="true" aria-describedby="err-rec-category" @enderror
+                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach($categories as $cat)
-                            <option value="{{ $cat->id }}">{{ $cat->displayName() }}</option>
+                            <option value="{{ $cat->id }}" {{ (string) old('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ $cat->displayName() }}</option>
                         @endforeach
                     </select>
+                    @error('category_id')<p id="err-rec-category" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-wallet" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.wallet_optional') }}</label>
                     <select id="rec-wallet" name="wallet_id" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         <option value="">{{ __('messages.no_wallet_linked') }}</option>
                         @foreach($wallets as $wallet)
-                            <option value="{{ $wallet->id }}">{{ $wallet->name }}</option>
+                            <option value="{{ $wallet->id }}" {{ (string) old('wallet_id') === (string) $wallet->id ? 'selected' : '' }}>{{ $wallet->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label for="rec-freq" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.frequency') }}</label>
-                    <select id="rec-freq" name="frequency" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <select id="rec-freq" name="frequency"
+                            @error('frequency') aria-invalid="true" aria-describedby="err-rec-freq" @enderror
+                            class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach(\App\Models\RecurringExpense::FREQUENCIES as $freq)
-                            <option value="{{ $freq }}" {{ $freq === 'monthly' ? 'selected' : '' }}>{{ __('messages.freq_' . $freq) }}</option>
+                            <option value="{{ $freq }}" {{ old('frequency', 'monthly') === $freq ? 'selected' : '' }}>{{ __('messages.freq_' . $freq) }}</option>
                         @endforeach
                     </select>
+                    @error('frequency')<p id="err-rec-freq" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="rec-due" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.next_due_date') }}</label>
-                    <input id="rec-due" type="date" name="next_due_date" value="{{ now()->format('Y-m-d') }}" required class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="rec-due" type="date" name="next_due_date" value="{{ old('next_due_date', now()->format('Y-m-d')) }}" required
+                           @error('next_due_date') aria-invalid="true" aria-describedby="err-rec-due" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    @error('next_due_date')<p id="err-rec-due" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
@@ -221,30 +238,44 @@
         <!-- Add Savings Goal Form -->
         <div class="pt-4 border-t border-[var(--border)]">
             <h3 class="text-sm font-semibold text-[var(--text)] mb-3">{{ __('messages.add_savings_goal') }}</h3>
-            <form action="{{ route('planning.goals.store') }}" method="POST" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <form action="{{ route('planning.goals.store') }}" method="POST" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
                 @csrf
                 <div>
                     <label for="goal-name" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.goal_name') }}</label>
-                    <input id="goal-name" type="text" name="name" required maxlength="120" placeholder="{{ __('messages.goal_name_placeholder') }}" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="goal-name" type="text" name="name" value="{{ old('name') }}" required maxlength="120"
+                           placeholder="{{ __('messages.goal_name_placeholder') }}"
+                           @error('name') aria-invalid="true" aria-describedby="err-goal-name" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    @error('name')<p id="err-goal-name" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-target" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.target_amount') }} (Rp)</label>
-                    <input id="goal-target" type="number" name="target_amount" inputmode="numeric" min="1" required data-rp-target="goal-target-rp" placeholder="0" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="goal-target" type="number" name="target_amount" inputmode="numeric" min="1" value="{{ old('target_amount') }}" required
+                           data-rp-target="goal-target-rp" placeholder="0"
+                           @error('target_amount') aria-invalid="true" aria-describedby="err-goal-target" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                     <p id="goal-target-rp" class="text-xs font-semibold text-[var(--success-text)] mt-1 hidden" aria-live="polite"></p>
+                    @error('target_amount')<p id="err-goal-target" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-current" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.current_saved') }} (Rp)</label>
-                    <input id="goal-current" type="number" name="current_amount" inputmode="numeric" min="0" value="0" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="goal-current" type="number" name="current_amount" inputmode="numeric" min="0" value="{{ old('current_amount', 0) }}"
+                           @error('current_amount') aria-invalid="true" aria-describedby="err-goal-current" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    @error('current_amount')<p id="err-goal-current" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-date" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.target_date_optional') }}</label>
-                    <input id="goal-date" type="date" name="target_date" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    <input id="goal-date" type="date" name="target_date" value="{{ old('target_date') }}"
+                           @error('target_date') aria-invalid="true" aria-describedby="err-goal-date" @enderror
+                           class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    @error('target_date')<p id="err-goal-date" class="text-xs text-[var(--danger-text)] mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="goal-color" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category_color') }}</label>
                     <select id="goal-color" name="color" class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
                         @foreach(array_keys(\App\Models\Category::COLOR_STYLES) as $cKey)
-                            <option value="{{ $cKey }}" {{ $cKey === 'green' ? 'selected' : '' }}>{{ ucfirst($cKey) }}</option>
+                            <option value="{{ $cKey }}" {{ old('color', 'green') === $cKey ? 'selected' : '' }}>{{ ucfirst($cKey) }}</option>
                         @endforeach
                     </select>
                 </div>

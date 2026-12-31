@@ -35,6 +35,18 @@
                     </div>
                     <h3 class="text-lg font-semibold text-[var(--text)]">{{ $user->name }}</h3>
                     <p class="text-xs text-[var(--text-muted)] break-all">{{ $user->email }}</p>
+                    <div class="mt-2">
+                        @if($user->hasVerifiedEmail())
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-[var(--success-text)]">
+                                ✓ {{ __('messages.email_verified_badge') }}
+                            </span>
+                        @else
+                            <a href="{{ route('verification.notice') }}"
+                               class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-[var(--warning-text)] hover:underline">
+                                {{ __('messages.email_unverified_notice') }}
+                            </a>
+                        @endif
+                    </div>
                 </div>
 
                 <!-- Financial Summary -->

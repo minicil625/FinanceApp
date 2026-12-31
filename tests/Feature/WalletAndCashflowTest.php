@@ -95,4 +95,23 @@ test('wallet and income policies block cross-user actions and prevent deleting l
         ->assertRedirect(route('wallets.index'))
         ->assertSessionHas('error');
     expect(Wallet::find($ownerWallet->id))->not->toBeNull();
+
+    // Owner can edit wallet; intruder gets 403
+    $this->actingAs($intruder)->post(route('wallets.update', $ownerWallet), [
+        'name' => 'Hacked',
+        'type' => 'cash',
+        'balance' => 0,
+        'color' => 'red',
+    ])->assertForbidden();
+
+    $this->actingAs($owner)->post(route('wallets.update', $ownerWallet), [
+        'name' => 'BCA Main',
+        'type' => 'bank',
+        'balance' => 2500000,
+        'color' => 'purple',
+    ])->assertRedirect(route('wallets.index'));
+
+    expect($ownerWallet->fresh()->name)->toBe('BCA Main');
+    expect($ownerWallet->fresh()->type)->toBe('bank');
+    expect($ownerWallet->fresh()->balance)->toBe(2500000);
 });
