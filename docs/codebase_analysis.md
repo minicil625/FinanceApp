@@ -171,11 +171,11 @@ flowchart LR
 ### Phase 4 — Product & AI Feature Expansions
 *Goal: Grow FillUp from a 4-category expense tracker into a full personal finance app.*
 
-- [ ] **Expenses productivity & UX**: Add keyword search (`title`/`details`), sorting (date/amount), pagination (`paginate(12)`), in-app receipt lightbox modal, and CSV/printable PDF monthly report export.
-- [ ] **Dashboard comparisons & Mobile PWA**: Add month-over-month spending delta pills (e.g., `-12% vs last month`), plus `manifest.json`, icons, and a minimal Service Worker so FillUp is installable on Android/iOS home screens.
-- [ ] **Real Income Tracking & Multi-Wallet balances**: Add `wallets` (Cash, Bank, e-Wallets) and `transactions`/`incomes` supporting `income | expense | transfer` for true net cashflow.
-- [ ] **Recurring bills & subscriptions**: Add `recurring_expenses` with a daily scheduler in [`routes/console.php`](../routes/console.php) to auto-log bills and display "Upcoming Bills" on the Dashboard.
-- [ ] **Savings goals (sinking funds)**: Add `savings_goals` (`name`, `target_amount`, `current_amount`, `target_date`) with progress tracking tied to monthly savings.
-- [ ] **Next-gen AI features & API readiness**: Extract purchase date + itemized details from receipts, add an on-demand bilingual **"Analyze My Month"** AI insight card on the Dashboard, and optionally expose **Laravel Sanctum** API endpoints for future mobile clients.
+- [x] **Expenses productivity & UX**: Add keyword search (`title`/`details`), sorting (date/amount), pagination (`paginate(12)`), in-app receipt lightbox modal, and CSV/printable PDF monthly report export.
+- [x] **Dashboard comparisons & Mobile PWA**: Add month-over-month spending delta pills (e.g., `-12% vs last month`), plus `manifest.json`, icons, and a minimal Service Worker so FillUp is installable on Android/iOS home screens.
+- [x] **Real Income Tracking & Multi-Wallet balances**: Add `wallets` (Cash, Bank, e-Wallets) and `transactions`/`incomes` supporting `income | expense | transfer` for true net cashflow.
+- [x] **Recurring bills & subscriptions**: Add `recurring_expenses` with a daily scheduler in [`routes/console.php`](../routes/console.php) to auto-log bills and display "Upcoming Bills" on the Dashboard.
+- [x] **Savings goals (sinking funds)**: Add `savings_goals` (`name`, `target_amount`, `current_amount`, `target_date`) with progress tracking tied to monthly savings.
+- [x] **Next-gen AI features & API readiness**: Extract purchase date + itemized details from receipts, add an on-demand bilingual **"Analyze My Month"** AI insight card on the Dashboard, and optionally expose **Laravel Sanctum** API endpoints for future mobile clients.
 
 

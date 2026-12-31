@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
+use App\Services\FinancialInsightService;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -11,9 +12,11 @@ class HomeController extends Controller
     {
         $user = $request->user();
         $categories = $user->ensureDefaultCategories();
+        $wallets = $user->ensureDefaultWallets();
 
         $now = now();
         $currentKey = $now->format('Y-m');
+        $prevKey = $now->copy()->startOfMonth()->subMonth()->format('Y-m');
         $startOfWindow = $now->copy()->startOfMonth()->subMonths(5);
         $endOfWindow = $now->copy()->endOfMonth();
 
@@ -36,7 +39,7 @@ class HomeController extends Controller
             }
         }
 
-        // Single range query covers both current-month totals and the 6-month trend chart
+        // Single range query covers current-month totals, MoM comparison, and the 6-month trend chart
         $windowExpenses = Expense::where('user_id', $user->id)
             ->whereBetween('expense_date', [$startOfWindow, $endOfWindow])
             ->get(['category_id', 'category', 'amount', 'expense_date']);
@@ -62,20 +65,30 @@ class HomeController extends Controller
         $totalBudget = $user->getTotalBudget();
         $savings = $user->income * $user->savings_percentage / 100;
         $currentMonthTotals = $bucketTotals[$currentKey];
+        $prevMonthTotals = $bucketTotals[$prevKey] ?? [];
         $totalSpent = array_sum($currentMonthTotals);
+        $prevMonthSpent = array_sum($prevMonthTotals);
         $remainingBudget = $totalBudget - $totalSpent;
+
+        // Month-over-Month (MoM) spending delta %
+        $momDeltaPercent = $prevMonthSpent > 0
+            ? round((($totalSpent - $prevMonthSpent) / $prevMonthSpent) * 100, 1)
+            : null;
 
         $categorySpending = [];
         $chartSeries = [];
 
         foreach ($categories as $cat) {
             $spent = $currentMonthTotals[$cat->id] ?? 0;
+            $prevCatSpent = $prevMonthTotals[$cat->id] ?? 0;
             $budget = $totalBudget * ($cat->budget_percentage / 100);
             $style = $cat->style();
 
             $categorySpending[$cat->id] = [
                 'category' => $cat,
                 'spent' => $spent,
+                'prev_spent' => $prevCatSpent,
+                'mom_delta' => $prevCatSpent > 0 ? round((($spent - $prevCatSpent) / $prevCatSpent) * 100, 1) : null,
                 'budget' => $budget,
                 'remaining' => $budget - $spent,
                 'percentage' => $budget > 0 ? ($spent / $budget) * 100 : 0,
@@ -96,11 +109,24 @@ class HomeController extends Controller
             ];
         }
 
-        $recentExpenses = Expense::with('categoryModel')
+        $recentExpenses = Expense::with(['categoryModel', 'wallet'])
             ->where('user_id', $user->id)
             ->orderBy('expense_date', 'desc')
             ->take(5)
             ->get();
+
+        // Phase 4 Dashboard widgets: Wallets net balance, logged real income, upcoming bills, savings goals
+        $totalWalletBalance = (int) $wallets->sum('balance');
+        $monthlyIncomeLogged = (int) $user->incomes()->forMonth($now->month, $now->year)->sum('amount');
+
+        $upcomingBills = $user->recurringExpenses()
+            ->with(['category', 'wallet'])
+            ->where('is_active', true)
+            ->orderBy('next_due_date')
+            ->take(4)
+            ->get();
+
+        $savingsGoals = $user->savingsGoals()->take(3)->get();
 
         $chartData = [
             'labels' => $labels,
@@ -110,13 +136,38 @@ class HomeController extends Controller
         return view('home', compact(
             'user',
             'categories',
+            'wallets',
+            'totalWalletBalance',
+            'monthlyIncomeLogged',
             'totalBudget',
             'savings',
             'totalSpent',
+            'prevMonthSpent',
+            'momDeltaPercent',
             'remainingBudget',
             'categorySpending',
             'recentExpenses',
+            'upcomingBills',
+            'savingsGoals',
             'chartData'
         ));
+    }
+
+    /**
+     * On-demand bilingual AI Monthly Insights endpoint ("Analyze My Month").
+     */
+    public function aiInsights(Request $request, FinancialInsightService $insightService)
+    {
+        $user = $request->user();
+        $month = (int) $request->input('month', now()->month);
+        $year = (int) $request->input('year', now()->year);
+        $locale = app()->getLocale();
+
+        $result = $insightService->analyzeMonth($user, $month, $year, $locale);
+
+        return response()->json([
+            'success' => true,
+            'insight' => $result,
+        ]);
     }
 }

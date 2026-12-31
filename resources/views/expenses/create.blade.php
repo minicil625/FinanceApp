@@ -168,6 +168,29 @@
                 @enderror
             </div>
 
+            <!-- Wallet Field (Optional) -->
+            <div class="space-y-1.5">
+                <label for="wallet_id" class="block text-sm font-semibold text-[var(--text)]">
+                    {{ __('messages.wallet_optional') }}
+                </label>
+                <select
+                    name="wallet_id"
+                    id="wallet_id"
+                    @error('wallet_id') aria-invalid="true" aria-describedby="err-wallet" @enderror
+                    class="app-input w-full px-4 py-3 rounded-xl text-sm"
+                >
+                    <option value="">{{ __('messages.no_wallet_linked') }}</option>
+                    @foreach($wallets as $wallet)
+                        <option value="{{ $wallet->id }}" {{ (string) old('wallet_id') === (string) $wallet->id ? 'selected' : '' }}>
+                            {{ $wallet->name }} (Rp {{ number_format($wallet->balance, 0, ',', '.') }})
+                        </option>
+                    @endforeach
+                </select>
+                @error('wallet_id')
+                    <p id="err-wallet" class="text-[var(--danger-text)] text-sm">{{ $message }}</p>
+                @enderror
+            </div>
+
             <!-- Amount Field -->
             <div class="space-y-1.5">
                 <label for="amount" class="block text-sm font-semibold text-[var(--text)]">
@@ -316,6 +339,18 @@ async function handleReceiptUpload(input) {
                 const amtInput = document.getElementById('amount');
                 amtInput.value = result.data.amount;
                 amtInput.dispatchEvent(new Event('input'));
+            }
+            if (result.data.details) {
+                const detailsEl = document.getElementById('details');
+                if (detailsEl && !detailsEl.value.trim()) {
+                    detailsEl.value = result.data.details;
+                }
+            }
+            if (result.data.expense_date) {
+                const dateEl = document.getElementById('expense_date');
+                if (dateEl) {
+                    dateEl.value = result.data.expense_date + 'T12:00';
+                }
             }
             if (result.temp_path) {
                 document.getElementById('temp_receipt_path').value = result.temp_path;

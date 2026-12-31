@@ -5,7 +5,20 @@
 
 @php
     $totalProgress = $totalBudget > 0 ? min(($totalSpent / $totalBudget) * 100, 100) : 0;
-    $hasCustomFilters = ((int) $month !== (int) now()->month) || ((int) $year !== (int) now()->year) || ($category !== 'all');
+    $hasCustomFilters = ((int) $month !== (int) now()->month)
+        || ((int) $year !== (int) now()->year)
+        || ($category !== 'all')
+        || ($walletFilter !== 'all')
+        || ($search !== '')
+        || ($sort !== 'date_desc');
+    $exportParams = array_filter([
+        'month' => $month,
+        'year' => $year,
+        'category' => $category,
+        'wallet' => $walletFilter,
+        'search' => $search,
+        'sort' => $sort,
+    ], fn ($v) => $v !== '' && $v !== null);
 @endphp
 
 <div class="space-y-5">
@@ -23,7 +36,7 @@
 
     <!-- Header Section -->
     <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-7">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
                 <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text)] mb-1">
                     {{ __('messages.my_expenses') }}
@@ -31,13 +44,31 @@
                 <p class="text-sm text-[var(--text-muted)]">{{ __('messages.manage_track_expenses') }}</p>
             </div>
 
-            <a href="{{ route('expenses.create') }}"
-               class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-5 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-colors shadow-md">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                <span>{{ __('messages.add_expense') }}</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('expenses.export.csv', $exportParams) }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface-muted)] text-[var(--text)] text-xs sm:text-sm font-semibold hover:opacity-85 transition-opacity">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>{{ __('messages.export_csv') }}</span>
+                </a>
+
+                <a href="{{ route('expenses.export.report', $exportParams) }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface-muted)] text-[var(--text)] text-xs sm:text-sm font-semibold hover:opacity-85 transition-opacity">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    <span>{{ __('messages.print_report') }}</span>
+                </a>
+
+                <a href="{{ route('expenses.create') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:from-blue-700 hover:to-blue-800 transition-colors shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>{{ __('messages.add_expense') }}</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -134,7 +165,7 @@
         </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Search, Sort & Filters -->
     <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="font-semibold text-[var(--text)]">{{ __('messages.filter_expenses') }}</h3>
@@ -144,43 +175,86 @@
                 </a>
             @endif
         </div>
-        <form id="expense-filter-form" method="GET" action="{{ route('expenses.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div>
-                <label for="filter-month" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.month') }}</label>
-                <select id="filter-month" name="month" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @for($m = 1; $m <= 12; $m++)
-                        <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
-                            {{ __('messages.month_' . $m) }}
-                        </option>
-                    @endfor
-                </select>
+        <form id="expense-filter-form" method="GET" action="{{ route('expenses.index') }}" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div class="sm:col-span-2 lg:col-span-1">
+                    <label for="filter-search" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.title') }}</label>
+                    <div class="relative">
+                        <input
+                            id="filter-search"
+                            type="search"
+                            name="search"
+                            value="{{ $search }}"
+                            placeholder="{{ __('messages.search_expenses_placeholder') }}"
+                            class="app-input w-full pl-9 pr-3 py-2.5 rounded-xl text-sm"
+                        >
+                        <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="filter-wallet" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.nav_wallets') }}</label>
+                    <select id="filter-wallet" name="wallet" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        <option value="all" {{ $walletFilter === 'all' ? 'selected' : '' }}>{{ __('messages.all_wallets') }}</option>
+                        @foreach($wallets as $w)
+                            <option value="{{ $w->id }}" {{ (string) $walletFilter === (string) $w->id ? 'selected' : '' }}>
+                                {{ $w->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-sort" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.sort_by') }}</label>
+                    <select id="filter-sort" name="sort" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        <option value="date_desc" {{ $sort === 'date_desc' ? 'selected' : '' }}>{{ __('messages.sort_date_desc') }}</option>
+                        <option value="date_asc" {{ $sort === 'date_asc' ? 'selected' : '' }}>{{ __('messages.sort_date_asc') }}</option>
+                        <option value="amount_desc" {{ $sort === 'amount_desc' ? 'selected' : '' }}>{{ __('messages.sort_amount_desc') }}</option>
+                        <option value="amount_asc" {{ $sort === 'amount_asc' ? 'selected' : '' }}>{{ __('messages.sort_amount_asc') }}</option>
+                    </select>
+                </div>
             </div>
 
-            <div>
-                <label for="filter-year" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.year') }}</label>
-                <select id="filter-year" name="year" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    @for($y = date('Y'); $y >= date('Y') - 5; $y--)
-                        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
-                    @endfor
-                </select>
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                    <label for="filter-month" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.month') }}</label>
+                    <select id="filter-month" name="month" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        @for($m = 1; $m <= 12; $m++)
+                            <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
+                                {{ __('messages.month_' . $m) }}
+                            </option>
+                        @endfor
+                    </select>
+                </div>
 
-            <div>
-                <label for="filter-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
-                <select id="filter-category" name="category" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
-                    <option value="all" {{ $category === 'all' ? 'selected' : '' }}>{{ __('messages.all_categories') }}</option>
-                    @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}" {{ (string) $category === (string) $cat->id || $category === $cat->slug ? 'selected' : '' }}>
-                            {{ $cat->displayName() }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+                <div>
+                    <label for="filter-year" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.year') }}</label>
+                    <select id="filter-year" name="year" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        @for($y = date('Y'); $y >= date('Y') - 5; $y--)
+                            <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
 
-            <div class="flex items-end gap-2">
-                <button type="submit" class="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
-                    {{ __('messages.apply_filters') }}
-                </button>
+                <div>
+                    <label for="filter-category" class="block text-xs font-medium text-[var(--text-muted)] mb-1">{{ __('messages.category') }}</label>
+                    <select id="filter-category" name="category" data-auto-submit class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+                        <option value="all" {{ $category === 'all' ? 'selected' : '' }}>{{ __('messages.all_categories') }}</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}" {{ (string) $category === (string) $cat->id || $category === $cat->slug ? 'selected' : '' }}>
+                                {{ $cat->displayName() }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex items-end gap-2">
+                    <button type="submit" class="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
+                        {{ __('messages.apply_filters') }}
+                    </button>
+                </div>
             </div>
         </form>
     </div>
@@ -210,18 +284,26 @@
                     $expCat = $expense->categoryModel ?? $categories->firstWhere('slug', $expense->category);
                     $expStyle = $expCat ? $expCat->style() : \App\Models\Category::COLOR_STYLES['blue'];
                     $expCatLabel = $expCat ? $expCat->displayName() : ucfirst(str_replace('_', ' ', $expense->category));
+                    $isPdf = $expense->receipt && str_ends_with(strtolower($expense->receipt), '.pdf');
                 @endphp
                 <article class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] hover:border-blue-500/40 transition-colors overflow-hidden flex flex-col justify-between">
                     <div class="bg-[var(--bg)]/60 p-5 border-b border-[var(--border)]">
-                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full mb-2.5 {{ $expStyle['bg'] }} {{ $expStyle['text'] }}">
-                            {{ $expCatLabel }}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                            <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full {{ $expStyle['bg'] }} {{ $expStyle['text'] }}">
+                                {{ $expCatLabel }}
+                            </span>
+                            @if($expense->wallet)
+                                <span class="inline-block px-2.5 py-1 text-xs font-medium rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)]">
+                                    {{ $expense->wallet->name }}
+                                </span>
+                            @endif
+                        </div>
                         <h3 class="text-base font-semibold text-[var(--text)] mb-1">{{ $expense->title }}</h3>
                         <p class="text-2xl font-bold text-[var(--accent-blue)]">
                             Rp {{ number_format($expense->amount, 0, ',', '.') }}
                         </p>
                         @if($expense->details)
-                            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-2">{{ Str::limit($expense->details, 60) }}</p>
+                            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-2">{{ Str::limit($expense->details, 70) }}</p>
                         @endif
                     </div>
 
@@ -230,7 +312,7 @@
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
-                            <span>{{ $expense->expense_date ? $expense->expense_date->format('d M Y, H:i') : '-' }}</span>
+                            <span>{{ $expense->expense_date ? $expense->expense_date->format('d M Y') : '-' }}</span>
                         </div>
 
                         <div class="flex items-center gap-2.5 text-xs sm:text-sm">
@@ -238,12 +320,13 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
                             </svg>
                             @if ($expense->receipt)
-                                <a href="{{ route('expenses.receipt', $expense->id) }}"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="text-[var(--accent-blue)] hover:underline font-medium">
-                                    {{ __('messages.view') }}
-                                </a>
+                                <button type="button"
+                                        data-lightbox-url="{{ route('expenses.receipt', $expense->id) }}"
+                                        data-lightbox-title="{{ $expense->title }}"
+                                        data-lightbox-pdf="{{ $isPdf ? '1' : '0' }}"
+                                        class="text-[var(--accent-blue)] hover:underline font-medium">
+                                    {{ __('messages.receipt_preview') }}
+                                </button>
                             @else
                                 <span class="text-[var(--text-muted)]">{{ __('messages.no_file') }}</span>
                             @endif
@@ -277,9 +360,46 @@
                 </article>
             @endforeach
         </div>
+
+        @if($expenses->hasPages())
+            <div class="pt-2">
+                {{ $expenses->links() }}
+            </div>
+        @endif
     @endif
 
 </div>
+
+<!-- In-App Receipt Lightbox Dialog -->
+<dialog id="receipt-lightbox-dialog"
+        closedby="any"
+        aria-labelledby="lightbox-title"
+        class="rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-2xl p-0 max-w-2xl w-[calc(100%-2rem)] overflow-hidden">
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border)]">
+        <h2 id="lightbox-title" class="text-sm sm:text-base font-bold truncate">{{ __('messages.receipt_preview') }}</h2>
+        <div class="flex items-center gap-2 shrink-0">
+            <a id="lightbox-external-link"
+               href="#"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">
+                {{ __('messages.open_full_receipt') }}
+            </a>
+            <button type="button"
+                    id="lightbox-close-btn"
+                    aria-label="{{ __('messages.close') }}"
+                    class="p-1.5 rounded-lg bg-[var(--surface-muted)] text-[var(--text)] hover:opacity-80">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div class="p-4 bg-[var(--bg)] flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="lightbox-img" src="" alt="" class="hidden max-w-full max-h-[68vh] rounded-xl object-contain">
+        <iframe id="lightbox-pdf" src="about:blank" title="{{ __('messages.receipt_preview') }}" class="hidden w-full h-[68vh] rounded-xl border border-[var(--border)]"></iframe>
+    </div>
+</dialog>
 
 <!-- Accessible Native Confirmation Dialog -->
 <dialog id="delete-expense-dialog"
@@ -307,6 +427,48 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // In-app receipt lightbox modal
+    const lightbox = document.getElementById('receipt-lightbox-dialog');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxPdf = document.getElementById('lightbox-pdf');
+    const lightboxTitle = document.getElementById('lightbox-title');
+    const lightboxLink = document.getElementById('lightbox-external-link');
+    const lightboxClose = document.getElementById('lightbox-close-btn');
+
+    if (lightbox) {
+        document.querySelectorAll('[data-lightbox-url]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const url = this.dataset.lightboxUrl;
+                const title = this.dataset.lightboxTitle || '';
+                const isPdf = this.dataset.lightboxPdf === '1';
+
+                lightboxTitle.textContent = title || @json(__('messages.receipt_preview'));
+                lightboxLink.href = url;
+
+                if (isPdf) {
+                    lightboxImg.classList.add('hidden');
+                    lightboxImg.src = '';
+                    lightboxPdf.src = url;
+                    lightboxPdf.classList.remove('hidden');
+                } else {
+                    lightboxPdf.classList.add('hidden');
+                    lightboxPdf.src = 'about:blank';
+                    lightboxImg.src = url;
+                    lightboxImg.alt = title;
+                    lightboxImg.classList.remove('hidden');
+                }
+                lightbox.showModal();
+            });
+        });
+
+        lightboxClose?.addEventListener('click', function() { lightbox.close(); });
+        lightbox.addEventListener('close', function() {
+            lightboxImg.src = '';
+            lightboxPdf.src = 'about:blank';
+        });
+    }
+
+    // Delete confirmation dialog
     const dialog = document.getElementById('delete-expense-dialog');
     const messageEl = document.getElementById('delete-dialog-message');
     const defaultMsg = @json(__('messages.confirm_delete'));

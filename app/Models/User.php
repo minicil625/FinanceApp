@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
@@ -51,6 +52,57 @@ class User extends Authenticatable
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function wallets(): HasMany
+    {
+        return $this->hasMany(Wallet::class)->orderByDesc('is_default')->orderBy('id');
+    }
+
+    public function incomes(): HasMany
+    {
+        return $this->hasMany(Income::class);
+    }
+
+    public function walletTransfers(): HasMany
+    {
+        return $this->hasMany(WalletTransfer::class);
+    }
+
+    public function recurringExpenses(): HasMany
+    {
+        return $this->hasMany(RecurringExpense::class)->orderBy('next_due_date');
+    }
+
+    public function savingsGoals(): HasMany
+    {
+        return $this->hasMany(SavingsGoal::class)->orderBy('target_date')->orderBy('id');
+    }
+
+    /**
+     * Ensure the user has at least one starter wallet.
+     */
+    public function ensureDefaultWallets(): Collection
+    {
+        $existing = $this->wallets()->get();
+        if ($existing->isNotEmpty()) {
+            return $existing;
+        }
+
+        $this->wallets()->create([
+            'name' => 'Main Wallet',
+            'type' => 'cash',
+            'balance' => 0,
+            'color' => 'blue',
+            'is_default' => true,
+        ]);
+
+        return $this->wallets()->get();
+    }
+
+    public function getTotalWalletBalance(): int
+    {
+        return (int) $this->wallets()->sum('balance');
     }
 
     /**

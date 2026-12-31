@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\WalletController;
+use App\Http\Controllers\PlanningController;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,8 +42,11 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 // =========================
 Route::middleware('auth')->group(function () {
 
-    // Home Routes
+    // Home & AI Insights
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::post('/home/ai-insights', [HomeController::class, 'aiInsights'])
+        ->middleware('throttle:6,1')
+        ->name('home.aiInsights');
 
     // Profile & Custom Category Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -52,8 +57,29 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/categories/{category}/delete', [ProfileController::class, 'destroyCategory'])->name('profile.categories.destroy');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update.password');
 
-    // Expense Routes
+    // Wallets, Real Income & Transfers
+    Route::get('/wallets', [WalletController::class, 'index'])->name('wallets.index');
+    Route::post('/wallets', [WalletController::class, 'storeWallet'])->name('wallets.store');
+    Route::post('/wallets/{wallet}', [WalletController::class, 'updateWallet'])->name('wallets.update');
+    Route::post('/wallets/{wallet}/delete', [WalletController::class, 'destroyWallet'])->name('wallets.destroy');
+    Route::post('/incomes', [WalletController::class, 'storeIncome'])->name('incomes.store');
+    Route::post('/incomes/{income}/delete', [WalletController::class, 'destroyIncome'])->name('incomes.destroy');
+    Route::post('/transfers', [WalletController::class, 'storeTransfer'])->name('transfers.store');
+
+    // Planning: Recurring Bills & Savings Goals
+    Route::get('/planning', [PlanningController::class, 'index'])->name('planning.index');
+    Route::post('/planning/recurring', [PlanningController::class, 'storeRecurring'])->name('planning.recurring.store');
+    Route::post('/planning/recurring/{recurringExpense}/toggle', [PlanningController::class, 'toggleRecurring'])->name('planning.recurring.toggle');
+    Route::post('/planning/recurring/{recurringExpense}/pay', [PlanningController::class, 'payNowRecurring'])->name('planning.recurring.pay');
+    Route::post('/planning/recurring/{recurringExpense}/delete', [PlanningController::class, 'destroyRecurring'])->name('planning.recurring.destroy');
+    Route::post('/planning/goals', [PlanningController::class, 'storeGoal'])->name('planning.goals.store');
+    Route::post('/planning/goals/{savingsGoal}/contribute', [PlanningController::class, 'contributeGoal'])->name('planning.goals.contribute');
+    Route::post('/planning/goals/{savingsGoal}/delete', [PlanningController::class, 'destroyGoal'])->name('planning.goals.destroy');
+
+    // Expense Routes (exports declared before {expense} wildcards)
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::get('/expenses/export/csv', [ExpenseController::class, 'exportCsv'])->name('expenses.export.csv');
+    Route::get('/expenses/export/report', [ExpenseController::class, 'exportReport'])->name('expenses.export.report');
     Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
 

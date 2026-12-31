@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\RecurringExpense;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -29,4 +30,28 @@ Artisan::command('expenses:cleanup-temp-receipts', function () {
     $this->info("Cleaned up {$deleted} stale temporary receipt file(s).");
 })->purpose('Delete temporary receipt uploads older than 24 hours');
 
+Artisan::command('expenses:process-recurring', function () {
+    $today = now()->toDateString();
+    $dueBills = RecurringExpense::with(['user', 'category', 'wallet'])
+        ->where('is_active', true)
+        ->whereDate('next_due_date', '<=', $today)
+        ->get();
+
+    $processed = 0;
+
+    foreach ($dueBills as $bill) {
+        // Process missed occurrences up to today (safety cap of 12 iterations)
+        $guard = 0;
+        while ($bill->next_due_date->toDateString() <= $today && $guard < 12) {
+            $bill->processOccurrence($bill->next_due_date);
+            $bill->refresh();
+            $processed++;
+            $guard++;
+        }
+    }
+
+    $this->info("Processed {$processed} due recurring bill(s).");
+})->purpose('Auto-log due recurring expenses and advance their next due dates');
+
 Schedule::command('expenses:cleanup-temp-receipts')->daily();
+Schedule::command('expenses:process-recurring')->daily();

@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
   <script>
     try {
       const savedScheme = localStorage.getItem('color-scheme');
@@ -49,6 +55,16 @@
                  aria-current="{{ request()->routeIs('expenses.index', 'expenses.edit') ? 'page' : 'false' }}"
                  class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('expenses.index', 'expenses.edit') ? 'bg-blue-500/15 text-[var(--accent-blue)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-muted)]' }}">
                 {{ __('messages.my_expenses') }}
+              </a>
+              <a href="{{ route('wallets.index') }}"
+                 aria-current="{{ request()->routeIs('wallets.*') ? 'page' : 'false' }}"
+                 class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('wallets.*') ? 'bg-blue-500/15 text-[var(--accent-blue)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-muted)]' }}">
+                {{ __('messages.nav_wallets') }}
+              </a>
+              <a href="{{ route('planning.index') }}"
+                 aria-current="{{ request()->routeIs('planning.*') ? 'page' : 'false' }}"
+                 class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('planning.*') ? 'bg-blue-500/15 text-[var(--accent-blue)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-muted)]' }}">
+                {{ __('messages.nav_planning') }}
               </a>
               <a href="{{ route('expenses.create') }}"
                  aria-current="{{ request()->routeIs('expenses.create') ? 'page' : 'false' }}"
@@ -218,15 +234,15 @@
   <!-- Mobile Quick-Nav Bar (Logged-in pages only, concise 12px labels) -->
   @auth
     <nav aria-label="Mobile quick navigation"
-         class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--surface)]/95 backdrop-blur-lg border-t border-[var(--border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))]">
-      <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+         class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--surface)]/95 backdrop-blur-lg border-t border-[var(--border)] px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pl-[max(0.375rem,env(safe-area-inset-left,0px))] pr-[max(0.375rem,env(safe-area-inset-right,0px))]">
+      <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
         <a href="{{ route('home') }}"
            aria-current="{{ request()->routeIs('home') ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-medium transition-colors {{ request()->routeIs('home') ? 'text-[var(--accent-blue)] font-semibold bg-blue-500/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]' }}">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
           </svg>
-          <span>{{ __('messages.nav_home') }}</span>
+          <span class="truncate max-w-full">{{ __('messages.nav_home') }}</span>
         </a>
 
         <a href="{{ route('expenses.index') }}"
@@ -235,7 +251,7 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
           </svg>
-          <span>{{ __('messages.nav_expenses') }}</span>
+          <span class="truncate max-w-full">{{ __('messages.nav_expenses') }}</span>
         </a>
 
         <a href="{{ route('expenses.create') }}"
@@ -244,16 +260,25 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
           </svg>
-          <span>{{ __('messages.nav_add') }}</span>
+          <span class="truncate max-w-full">{{ __('messages.nav_add') }}</span>
         </a>
 
-        <a href="{{ route('profile.edit') }}"
-           aria-current="{{ request()->routeIs('profile.*') ? 'page' : 'false' }}"
-           class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-medium transition-colors {{ request()->routeIs('profile.*') ? 'text-[var(--accent-blue)] font-semibold bg-blue-500/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]' }}">
+        <a href="{{ route('wallets.index') }}"
+           aria-current="{{ request()->routeIs('wallets.*') ? 'page' : 'false' }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-medium transition-colors {{ request()->routeIs('wallets.*') ? 'text-[var(--accent-blue)] font-semibold bg-blue-500/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]' }}">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
           </svg>
-          <span>{{ __('messages.nav_profile') }}</span>
+          <span class="truncate max-w-full">{{ __('messages.nav_wallets') }}</span>
+        </a>
+
+        <a href="{{ route('planning.index') }}"
+           aria-current="{{ request()->routeIs('planning.*') ? 'page' : 'false' }}"
+           class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-medium transition-colors {{ request()->routeIs('planning.*') ? 'text-[var(--accent-blue)] font-semibold bg-blue-500/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]' }}">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          <span class="truncate max-w-full">{{ __('messages.nav_planning') }}</span>
         </a>
       </div>
     </nav>
@@ -397,6 +422,12 @@
       container.innerHTML = '';
       container.appendChild(el);
       setTimeout(function() { if (el.parentNode) el.remove(); }, 4000);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/sw.js').catch(function() {});
+      });
     }
   </script>
 </body>

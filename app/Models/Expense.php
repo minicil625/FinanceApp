@@ -10,6 +10,7 @@ class Expense extends Model
     protected $fillable = [
         'user_id',
         'category_id',
+        'wallet_id',
         'title',
         'details',
         'category',
@@ -40,6 +41,14 @@ class Expense extends Model
     }
 
     /**
+     * Get the wallet associated with this expense (optional)
+     */
+    public function wallet(): BelongsTo
+    {
+        return $this->belongsTo(Wallet::class);
+    }
+
+    /**
      * Scope to filter by month and year
      */
     public function scopeForMonth($query, $month, $year)
@@ -62,5 +71,21 @@ class Expense extends Model
         }
 
         return $query->where('category', $category);
+    }
+
+    /**
+     * Scope to search title and details by keyword
+     */
+    public function scopeSearch($query, ?string $term)
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($term) {
+            $q->where('title', 'like', '%' . $term . '%')
+              ->orWhere('details', 'like', '%' . $term . '%');
+        });
     }
 }

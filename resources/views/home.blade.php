@@ -107,9 +107,15 @@
                 <!-- Financial Metrics -->
                 <div class="flex-1 space-y-3">
                     <div class="bg-blue-500/10 rounded-xl p-4 border border-blue-500/25">
-                        <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center justify-between gap-2 mb-1">
                             <h3 class="text-sm font-semibold text-[var(--accent-blue)]">{{ __('messages.total_spent') }}</h3>
-                            <span class="text-xs text-[var(--text-muted)]">{{ __('messages.monthly') }}</span>
+                            @if($momDeltaPercent !== null)
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ $momDeltaPercent > 0 ? 'bg-red-500/15 text-[var(--danger-text)]' : 'bg-emerald-500/15 text-[var(--success-text)]' }}">
+                                    {{ $momDeltaPercent > 0 ? '+' : '' }}{{ $momDeltaPercent }}% {{ __('messages.vs_last_month') }}
+                                </span>
+                            @else
+                                <span class="text-xs text-[var(--text-muted)]">{{ __('messages.monthly') }}</span>
+                            @endif
                         </div>
                         <p class="text-2xl font-bold text-[var(--text)]">Rp {{ number_format($totalSpent, 0, ',', '.') }}</p>
                     </div>
@@ -271,6 +277,115 @@
         </div>
     </div>
 
+    <!-- Phase 4 Snapshot: Wallets, Upcoming Bills & Savings Goals -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Wallets Summary -->
+        <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h2 class="text-base font-bold text-[var(--text)]">{{ __('messages.nav_wallets') }}</h2>
+                    <a href="{{ route('wallets.index') }}" class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">{{ __('messages.manage_all') }}</a>
+                </div>
+                <p class="text-2xl font-bold text-[var(--text)]">Rp {{ number_format($totalWalletBalance, 0, ',', '.') }}</p>
+                <p class="text-xs text-[var(--text-muted)] mt-1">
+                    {{ __('messages.logged_income') }}: <span class="font-semibold text-[var(--success-text)]">Rp {{ number_format($monthlyIncomeLogged, 0, ',', '.') }}</span>
+                </p>
+            </div>
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                @foreach($wallets->take(3) as $w)
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-[var(--text-muted)] truncate">{{ $w->name }}</span>
+                        <span class="font-semibold text-[var(--text)] shrink-0">Rp {{ number_format($w->balance, 0, ',', '.') }}</span>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Upcoming Recurring Bills -->
+        <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-base font-bold text-[var(--text)]">{{ __('messages.upcoming_bills') }}</h2>
+                    <a href="{{ route('planning.index') }}" class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">{{ __('messages.manage_all') }}</a>
+                </div>
+                @if($upcomingBills->isEmpty())
+                    <p class="text-xs text-[var(--text-muted)] py-3">{{ __('messages.no_recurring_bills') }}</p>
+                @else
+                    <div class="space-y-2">
+                        @foreach($upcomingBills as $bill)
+                            <div class="flex items-center justify-between gap-2 text-xs p-2 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-[var(--text)] truncate">{{ $bill->title }}</p>
+                                    <p class="text-[var(--text-muted)]">{{ $bill->next_due_date->format('d M Y') }}</p>
+                                </div>
+                                <span class="font-bold text-[var(--accent-blue)] shrink-0">Rp {{ number_format($bill->amount, 0, ',', '.') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Savings Goals Progress -->
+        <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-base font-bold text-[var(--text)]">{{ __('messages.savings_goals') }}</h2>
+                    <a href="{{ route('planning.index') }}" class="text-xs font-semibold text-[var(--accent-blue)] hover:underline">{{ __('messages.manage_all') }}</a>
+                </div>
+                @if($savingsGoals->isEmpty())
+                    <p class="text-xs text-[var(--text-muted)] py-3">{{ __('messages.no_savings_goals') }}</p>
+                @else
+                    <div class="space-y-3">
+                        @foreach($savingsGoals as $goal)
+                            @php $gStyle = $goal->style(); $gPct = $goal->progressPercentage(); @endphp
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-[var(--text)] truncate">{{ $goal->name }}</span>
+                                    <span class="font-bold text-[var(--text-muted)] shrink-0">{{ $gPct }}%</span>
+                                </div>
+                                <div class="w-full bg-[var(--surface-muted)] rounded-full h-2 overflow-hidden">
+                                    <div class="h-2 rounded-full {{ $gStyle['dot'] }}" style="width: {{ $gPct }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Monthly Insights Card (On-Demand Bilingual Coach) -->
+    <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center shrink-0 text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-[var(--text)]">{{ __('messages.ai_monthly_insights') }}</h2>
+                    <p class="text-xs sm:text-sm text-[var(--text-muted)]">{{ __('messages.ai_insights_subtitle') }}</p>
+                </div>
+            </div>
+            <button type="button"
+                    id="analyze-month-btn"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-sm font-semibold transition-colors shadow-sm shrink-0">
+                <span>✨ {{ __('messages.analyze_my_month') }}</span>
+            </button>
+        </div>
+
+        <div id="ai-insights-result" class="hidden mt-4 pt-4 border-t border-[var(--border)] space-y-3" aria-live="polite">
+            <p id="ai-insights-summary" class="text-sm font-semibold text-[var(--text)]"></p>
+            <ul id="ai-insights-highlights" class="list-disc list-inside space-y-1 text-xs sm:text-sm text-[var(--text-muted)]"></ul>
+            <div id="ai-insights-tip-box" class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-3 text-xs sm:text-sm">
+                <span class="font-semibold text-[var(--accent-blue)]">{{ __('messages.ai_insights_tip_label') }}:</span>
+                <span id="ai-insights-tip" class="text-[var(--text)]"></span>
+            </div>
+        </div>
+    </div>
+
     <!-- Spending Trend Chart (Dynamic Categories + Keyboard-Accessible Month Pills) -->
     <div class="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-7">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -300,6 +415,56 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // AI Monthly Insights on-demand button
+    const analyzeBtn = document.getElementById('analyze-month-btn');
+    const insightsBox = document.getElementById('ai-insights-result');
+    const insightsSummary = document.getElementById('ai-insights-summary');
+    const insightsHighlights = document.getElementById('ai-insights-highlights');
+    const insightsTip = document.getElementById('ai-insights-tip');
+    const analyzeLabel = @json(__('messages.analyze_my_month'));
+    const analyzingLabel = @json(__('messages.analyzing_month'));
+    const insightsErrorLabel = @json(__('messages.ai_insights_error'));
+
+    if (analyzeBtn && insightsBox) {
+        analyzeBtn.addEventListener('click', async function() {
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = analyzingLabel;
+
+            try {
+                const res = await fetch('{{ route("home.aiInsights") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({})
+                });
+                const payload = await res.json();
+                if (payload.success && payload.insight) {
+                    insightsSummary.textContent = payload.insight.summary || '';
+                    insightsHighlights.innerHTML = '';
+                    (payload.insight.highlights || []).forEach(function(item) {
+                        const li = document.createElement('li');
+                        li.textContent = item;
+                        insightsHighlights.appendChild(li);
+                    });
+                    insightsTip.textContent = payload.insight.tip || '';
+                    insightsBox.classList.remove('hidden');
+                } else if (typeof showInlineToast === 'function') {
+                    showInlineToast(insightsErrorLabel, 'error');
+                }
+            } catch (err) {
+                if (typeof showInlineToast === 'function') {
+                    showInlineToast(insightsErrorLabel, 'error');
+                }
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '✨ ' + analyzeLabel;
+            }
+        });
+    }
+
     const chartData = @json($chartData);
     const labels = chartData.labels || [];
     const series = chartData.series || [];

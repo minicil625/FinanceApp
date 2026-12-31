@@ -360,12 +360,16 @@ Extract structured data from the RECEIPT IMAGE and return VALID JSON ONLY (no ma
 2. AMOUNT: Extract ONLY the FINAL PAID AMOUNT (priority: GRAND TOTAL > TOTAL BAYAR > TOTAL > BAYAR / AMOUNT PAID). Ignore item prices, tax alone, discounts, and change (kembali). Return an INTEGER only.
 3. CATEGORY: Choose EXACTLY ONE slug from this list:
 {$categoryList}
+4. EXPENSE_DATE: Purchase date on the receipt in YYYY-MM-DD format, or null if not clearly visible.
+5. DETAILS: Concise comma-separated summary of main purchased items (max 200 chars), or empty string if unreadable.
 
 Return ONLY valid JSON:
 {
   "title": "Merchant Name Purchase",
   "category": "{$exampleSlug}",
-  "amount": 123456
+  "amount": 123456,
+  "expense_date": "2026-12-30",
+  "details": "2x Latte, 1x Croissant"
 }
 PROMPT;
     }
@@ -382,6 +386,8 @@ You are analyzing OCR-extracted RECEIPT TEXT. Return VALID JSON ONLY (no markdow
 2. AMOUNT: Extract the FINAL PAID AMOUNT (priority: GRAND TOTAL > TOTAL BAYAR > TOTAL > BAYAR > AMOUNT). Ignore item prices, tax, discounts, and change (kembali). Return an INTEGER only.
 3. CATEGORY: Choose EXACTLY ONE slug from this list:
 {$categoryList}
+4. EXPENSE_DATE: Purchase date on the receipt in YYYY-MM-DD format, or null if not present.
+5. DETAILS: Concise comma-separated summary of main purchased items (max 200 chars), or empty string if none.
 
 RECEIPT TEXT:
 {$text}
@@ -390,7 +396,9 @@ Return ONLY valid JSON:
 {
   "title": "Merchant Name Purchase",
   "category": "{$exampleSlug}",
-  "amount": 123456
+  "amount": 123456,
+  "expense_date": "2026-12-30",
+  "details": "Item 1, Item 2"
 }
 PROMPT;
     }
@@ -416,6 +424,8 @@ PROMPT;
                 'title' => $this->sanitizeTitle($data['title'] ?? ''),
                 'category' => $this->validateCategory((string) ($data['category'] ?? ''), $categories),
                 'amount' => $this->sanitizeAmount($data['amount'] ?? 0),
+                'expense_date' => $this->sanitizeDate($data['expense_date'] ?? null),
+                'details' => $this->sanitizeDetails($data['details'] ?? ''),
             ];
         } catch (\Exception $e) {
             Log::error('AI response parsing exception', ['error' => $e->getMessage()]);
@@ -433,16 +443,86 @@ PROMPT;
         $textLower = mb_strtolower($text, 'UTF-8');
 
         $amount = $this->extractAmount($textLower);
-        $lines = array_filter(explode("\n", $text), fn ($l) => trim($l) !== '');
+        $lines = array_values(array_filter(array_map('trim', explode("\n", $text)), fn ($l) => $l !== ''));
         $title = $this->extractTitle($lines);
         $category = $this->detectCategory($textLower, $categories);
+        $expenseDate = $this->extractDate($text);
+        $details = $this->extractDetails($lines, $title);
 
         return [
             'success' => true,
             'title' => $title,
             'category' => $category,
             'amount' => $amount,
+            'expense_date' => $expenseDate,
+            'details' => $details,
         ];
+    }
+
+    protected function extractDate(string $text): ?string
+    {
+        // Match YYYY-MM-DD or YYYY/MM/DD
+        if (preg_match('/\b(20\d{2})[\-\/](0[1-9]|1[0-2])[\-\/](0[1-9]|[12]\d|3[01])\b/', $text, $m)) {
+            return $this->sanitizeDate("{$m[1]}-{$m[2]}-{$m[3]}");
+        }
+
+        // Match DD/MM/YYYY or DD-MM-YYYY (common in Indonesia)
+        if (preg_match('/\b(0[1-9]|[12]\d|3[01])[\-\/](0[1-9]|1[0-2])[\-\/](20\d{2})\b/', $text, $m)) {
+            return $this->sanitizeDate("{$m[3]}-{$m[2]}-{$m[1]}");
+        }
+
+        return null;
+    }
+
+    protected function extractDetails(array $lines, string $title): string
+    {
+        $items = [];
+        $titleLower = mb_strtolower($title, 'UTF-8');
+
+        foreach ($lines as $line) {
+            $lower = mb_strtolower($line, 'UTF-8');
+            if ($lower === $titleLower) {
+                continue;
+            }
+            if (preg_match('/\b(grand\s*total|total\s*bayar|total|subtotal|bayar|kembali|change|cash|tunai|tax|ppn|jl\.?|jalan|telp|phone)\b/u', $lower)) {
+                continue;
+            }
+            if (preg_match('/^\d{2,4}[\-\/]\d{2}[\-\/]\d{2,4}/', $line)) {
+                continue;
+            }
+            if (mb_strlen($line, 'UTF-8') >= 3) {
+                $items[] = $line;
+            }
+            if (count($items) >= 4) {
+                break;
+            }
+        }
+
+        return $this->sanitizeDetails(implode(', ', $items));
+    }
+
+    protected function sanitizeDate(mixed $date): ?string
+    {
+        if (!is_string($date) || trim($date) === '') {
+            return null;
+        }
+
+        $date = trim($date);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return null;
+        }
+
+        [$y, $m, $d] = array_map('intval', explode('-', $date));
+
+        return checkdate($m, $d, $y) ? $date : null;
+    }
+
+    protected function sanitizeDetails(mixed $details): string
+    {
+        $clean = trim(strip_tags((string) $details));
+        $clean = (string) preg_replace('/\s+/', ' ', $clean);
+
+        return mb_substr($clean, 0, 250, 'UTF-8');
     }
 
     protected function extractAmount(string $text): int
